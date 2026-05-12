@@ -1,0 +1,667 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codegray}{gray}{0.5}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codeblue}{rgb}{0.0,0.0,0.8}
+\definecolor{background}{rgb}{0.95,0.95,0.92}
+\usepackage{graphicx}
+
+% *** MATH PACKAGES ***
+\usepackage[cmex10]{amsmath}
+\usepackage{amssymb}
+
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{blindtext}
+\usepackage{hyperref}
+
+\ifCLASSOPTIONcompsoc
+ \usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+\else
+ \usepackage[caption=false,font=footnotesize]{subfig}
+\fi
+
+\usepackage{url}
+\hyphenation{op-tical net-works semi-conduc-tor}
+\usepackage[noadjust]{cite}
+\usepackage[utf8]{inputenc}
+\usepackage{fancyhdr}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Procesamiento electrónico de potencia}
+\fancyhead[R]{I Semestre 2026}
+\fancyfoot[L]{Escuela Ingeniería Electrónica}
+\fancyfoot[R]{Grupo 50}
+\fancyfoot[C]{\thepage}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{background},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{codeblue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codegreen},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+\begin{document}
+
+\title{Cargador solar para vehículos eléctricos}
+
+\author{%
+\begin{tabular}[t]{c@{\hspace{4em}}c}
+\parbox[t]{0.38\textwidth}{\centering
+{\bfseries Maickol Andrés Fernandez Obando}\\[0.3ex]
+Instituto Tecnológico de Costa Rica\\
+Santa Clara, Costa Rica\\
+\textit{unknownhuman@estudiantec.cr}}
+&
+\parbox[t]{0.38\textwidth}{\centering
+{\bfseries Jordi Perez Barquero}\\[0.3ex]
+Instituto Tecnológico de Costa Rica\\
+Santa Clara, Costa Rica\\
+\textit{jordiperezb@estudiantec.cr}}
+\\[3ex]
+\parbox[t]{0.38\textwidth}{\centering
+{\bfseries Pablo José Navarro Robles}\\[0.3ex]
+Instituto Tecnológico de Costa Rica\\
+Santa Clara, Costa Rica\\
+\textit{pablonavarobles0102@estudiantec.cr}}
+&
+\parbox[t]{0.38\textwidth}{\centering
+{\bfseries Vladimir Gonzales Morera}\\[0.3ex]
+Instituto Tecnológico de Costa Rica\\
+Santa Clara, Costa Rica\\
+\textit{vlachogonzalez@estudiantec.cr}}
+\end{tabular}%
+}
+
+\maketitle
+
+\begin{abstract}
+The project involves designing and implementing a battery charger for electric vehicles using solar energy. A non-inverting buck-boost DC/DC converter regulates the variable voltage from a solar panel to safely charge a 3.7\,V Li-ion battery (6000\,mAh). An Arduino-based CC-CV (Constant Current -- Constant Voltage) controller adjusts the PWM duty cycle in real time to maintain a safe charging current of 0.25\,A and a maximum voltage of 4.2\,V. The system was validated through Simscape Electrical simulations using real irradiance data and physical implementation. The goal is to create a sustainable charging solution that reduces dependence on conventional energy sources.
+\end{abstract}
+
+\IEEEpeerreviewmaketitle
+
+\section{Introducción}
+
+El proyecto consiste en diseñar e implementar un cargador de baterías para vehículos eléctricos utilizando energía solar. El sistema utiliza un panel solar como fuente de energía y un convertidor DC/DC tipo buck-boost para regular el voltaje variable del panel y cargar de forma segura una batería Li-ion de 3.7\,V y 6000\,mAh.
+
+El convertidor buck-boost es esencial en este diseño ya que el voltaje del panel solar varía significativamente según las condiciones de irradiancia (intensidad solar, nubosidad, ángulo de incidencia). Cuando el voltaje del panel es mayor que el requerido por la batería, el convertidor opera como \textit{buck} (reductor); cuando es menor, opera como \textit{boost} (elevador). Esta versatilidad permite aprovechar la energía solar en un amplio rango de condiciones.
+
+El control del ciclo de trabajo se realiza mediante un Arduino que implementa un algoritmo CC-CV (corriente constante -- voltaje constante). El Arduino mide el voltaje de entrada del panel, el voltaje de salida y la corriente de carga (mediante una resistencia shunt de $0.1\,\Omega$), y ajusta la señal PWM a 30\,kHz para regular la carga de forma segura. El objetivo es construir un sistema autónomo y sostenible que utilice energía solar para cargar baterías de vehículos eléctricos.
+
+\section{Desarrollo teórico}
+
+Inicialmente se diseñó un convertidor buck-boost con la topología inversora mostrada en la Fig.~\ref{fig:circuito}. Esta topología invierte la polaridad del voltaje de salida, por lo que la batería se conecta con referencia invertida para recibir voltaje positivo de carga. Posteriormente, se implementó una topología no inversora que se describe en la sección~\ref{sec:noninv}.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Images/TopologiaBuckBoost.png}
+    \caption{Topología del convertidor Buck-Boost}
+    \label{fig:circuito}
+\end{figure}
+
+\subsection{Variables del convertidor}
+
+Antes de proceder con el análisis, se definen las variables que intervienen en el diseño del convertidor buck-boost:
+
+\begin{itemize}
+    \item $V_s$: voltaje de la fuente de entrada (panel solar), en voltios [V].
+    \item $D$: ciclo de trabajo (\textit{duty cycle}), fracción del período en que el MOSFET conduce. Adimensional, con rango $0 \leq D \leq 1$.
+    \item $f$: frecuencia de conmutación del MOSFET, en hercios [Hz].
+    \item $L$: inductancia del inductor, en henrios [H].
+    \item $C$: capacitancia del condensador de filtrado, en faradios [F].
+    \item $R$: resistencia de carga equivalente, en ohmios [$\Omega$].
+    \item $I_L$: corriente promedio que circula por el inductor, en amperios [A].
+    \item $\Delta I$: rizado pico a pico de la corriente del inductor, en amperios [A].
+    \item $I_s$: corriente promedio suministrada por la fuente (panel solar), en amperios [A].
+    \item $I_a$: corriente promedio entregada a la carga, en amperios [A].
+    \item $\Delta V_c$: rizado pico a pico del voltaje en el condensador, en voltios [V].
+    \item $L_c$: inductancia crítica mínima para asegurar conducción continua, en henrios [H].
+    \item $C_c$: capacitancia crítica mínima para limitar el rizado de voltaje, en faradios [F].
+\end{itemize}
+
+\subsection{Condiciones para la conducción continua}
+
+Un convertidor buck-boost opera en \textbf{modo de conducción continua} (MCC) cuando la corriente por el inductor nunca llega a cero durante un ciclo de conmutación. Esto es deseable porque permite un funcionamiento más predecible y eficiente.
+
+En la condición \textit{crítica} (frontera entre conducción continua y discontinua), el valor mínimo de la corriente del inductor es exactamente cero. Esto implica que el rizado de corriente $\Delta I$ es igual al doble de la corriente promedio $I_L$:
+\[
+\Delta I = 2I_L
+\]
+
+Para un convertidor buck-boost, la relación entre la corriente de la fuente $I_s$ y la corriente de carga $I_a$ se obtiene del balance de potencia ($P_{entrada} = P_{salida}$). La potencia que entrega la fuente es $P_s = V_s \cdot I_s$, y la potencia que absorbe la carga es $P_a = V_a \cdot I_a$. Dado que $V_a = V_s \cdot D/(1-D)$:
+\[
+V_s \cdot I_s = V_s \cdot \frac{D}{1-D} \cdot I_a \quad \Longrightarrow \quad I_s = \frac{I_a \cdot D}{1 - D}
+\]
+
+Por otro lado, el rizado de corriente del inductor se obtiene de la ecuación del voltaje en el inductor durante el tiempo en que el MOSFET conduce ($V_L = L \cdot dI/dt$). Durante ese intervalo, el voltaje aplicado al inductor es $V_s$ y el tiempo de conducción es $D/f$ (fracción $D$ del período $T = 1/f$):
+\[
+\Delta I = \frac{V_s \cdot D}{f \cdot L}
+\]
+
+Igualando ambas expresiones del rizado en la condición crítica ($\Delta I = 2I_L = 2I_a$, ya que en el buck-boost la corriente promedio del inductor es $I_L = I_a$):
+\[
+\frac{V_s \cdot D}{f \cdot L} = 2I_a
+\]
+
+Sustituyendo $I_a = V_a / R = V_s \cdot D / [(1-D) \cdot R]$:
+\[
+\frac{V_s \cdot D}{f \cdot L} = \frac{2 \cdot V_s \cdot D}{(1 - D) \cdot R}
+\]
+
+Simplificando $V_s \cdot D$ en ambos lados y despejando $L$, se obtiene la \textbf{inductancia crítica} $L_c$:
+\[
+\boxed{L_c = \frac{(1 - D) \cdot R}{2f}}
+\]
+
+Para el \textbf{rizado de voltaje} en el condensador, se parte de la relación $Q = C \cdot \Delta V_c$, donde $Q$ es la carga eléctrica entregada al condensador durante el intervalo de conducción del MOSFET. Durante este intervalo (duración $D/f$), la corriente que fluye al condensador es $I_a$:
+\[
+\Delta V_c = \frac{Q}{C} = \frac{I_a \cdot D}{f \cdot C}
+\]
+
+Si se impone que el rizado de voltaje no exceda un valor máximo deseado, y usando $I_a = V_a/R$, se despeja la \textbf{capacitancia crítica} $C_c$:
+\[
+\boxed{C_c = \frac{D}{2f \cdot R}}
+\]
+
+\subsection{Cálculo de valores críticos para el diseño}
+
+Para dimensionar los componentes, se necesita encontrar el peor caso (valor máximo) de $L_c$ y $C_c$ en todo el rango de $D$. Se utiliza una resistencia equivalente de $R = 500\,\Omega$ (estimación conservadora para la carga) y frecuencia de conmutación $f = 30\,\text{kHz}$.
+
+\textbf{Inductancia crítica:} La expresión $L_c = (1-D) \cdot R / (2f)$ es máxima cuando $(1-D)$ es máximo, es decir, cuando $D \to 0$:
+\[
+L_{c,\text{máx}} = \frac{(1 - 0) \cdot 500}{2 \cdot 30 \times 10^3} = \frac{500}{60{,}000} \approx 8.33\,\text{mH}
+\]
+
+\textbf{Capacitancia crítica:} La expresión $C_c = D / (2f \cdot R)$ es máxima cuando $D \to 1$:
+\[
+C_{c,\text{máx}} = \frac{1}{2 \cdot 30 \times 10^3 \cdot 500} = \frac{1}{30{,}000{,}000} \approx 33.33\,\text{nF}
+\]
+
+Estos valores representan los \textbf{mínimos absolutos} para garantizar conducción continua y rizado acotado en cualquier punto de operación. En la práctica se seleccionan componentes con valores superiores para proporcionar un margen de seguridad:
+
+\begin{align*}
+L &= 10\,\text{mH} \quad (20\% \text{ por encima de } L_c = 8.33\,\text{mH})\\
+C &= 470\,\mu\text{F} \quad (\text{varios órdenes de magnitud por encima de } C_c = 33.33\,\text{nF})
+\end{align*}
+
+El capacitor sobredimensionado asegura un rizado de voltaje extremadamente bajo en los terminales de la batería, lo cual es importante para la vida útil de las celdas Li-ion.
+
+\subsection{Voltaje de salida del convertidor}
+
+El voltaje de salida del convertidor buck-boost inversor se obtiene del balance volt-segundo en el inductor (en estado estable, el voltaje promedio en el inductor es cero). Durante el tiempo de conducción del MOSFET ($D \cdot T$), el voltaje en el inductor es $V_L = V_s$. Durante el tiempo de bloqueo ($(1-D) \cdot T$), el inductor se descarga a través del diodo hacia la carga, con $V_L = -V_{out}$. Igualando:
+\[
+V_s \cdot D = (-V_{out}) \cdot (1 - D)
+\]
+\[
+\boxed{V_{out} = -V_s \cdot \frac{D}{1 - D}}
+\]
+
+El signo negativo indica que la \textbf{polaridad de salida está invertida} respecto a la entrada. Para cargar la batería, esta se conecta con su referencia invertida, de modo que el voltaje efectivo de carga (visto desde los terminales de la batería) es positivo:
+\[
+V_{carga} = |V_{out}| = V_s \cdot \frac{D}{1 - D}
+\]
+
+La \textbf{corriente de carga} de la batería depende de la diferencia entre el voltaje que entrega el convertidor ($V_{carga}$) y la fuerza electromotriz interna de la batería ($V_{bat} = 3.7\,\text{V}$, también llamada EMF), dividida por la resistencia interna ($R_{int} = 0.1\,\Omega$):
+\[
+I_{carga} = \frac{V_{carga} - V_{bat}}{R_{int}}
+\]
+
+Esto significa que solo habrá corriente de carga cuando $V_{carga} > V_{bat}$. Si el voltaje del convertidor no supera el EMF de la batería más las pérdidas del diodo, la corriente será prácticamente nula. Este efecto explica la transición abrupta observada cerca de $D \approx 48\%$ en las simulaciones.
+
+\subsection{Topología no inversora}
+\label{sec:noninv}
+
+Para eliminar la necesidad de invertir la conexión de la batería, se implementó una topología buck-boost no inversora utilizando dos MOSFETs (Q1, Q2) y dos diodos (D1, D2). El circuito se organiza de la siguiente manera:
+
+\begin{itemize}
+    \item \textbf{Q1} (high-side): conectado entre $V_s^+$ y el nodo~A (entrada del inductor).
+    \item \textbf{D1} (freewheeling): ánodo en GND, cátodo en el nodo~A.
+    \item \textbf{L}: conectado entre el nodo~A y el nodo~B.
+    \item \textbf{Q2} (low-side): conectado entre el nodo~B y GND.
+    \item \textbf{D2} (salida): ánodo en el nodo~B, cátodo en $V_{out}^+$.
+    \item \textbf{C}: entre $V_{out}^+$ y GND.
+\end{itemize}
+
+Cuando ambos MOSFETs conducen simultáneamente ($Q1$ y $Q2$ encendidos), la corriente fluye desde $V_s^+$ a través de $Q1 \to L \to Q2 \to \text{GND}$, almacenando energía en el inductor. Cuando ambos se apagan, la corriente del inductor se mantiene y fluye a través de $\text{GND} \to D1 \to L \to D2 \to V_{out}^+$, transfiriendo energía a la carga. La Fig.~\ref{fig:noninv} muestra el esquema de esta topología.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Images/TopologiaNoInversora.png}
+    \caption{Topología buck-boost no inversora con Q1, Q2, D1, D2.}
+    \label{fig:noninv}
+\end{figure}
+
+El voltaje de salida en esta topología es \textbf{positivo}:
+\[
+\boxed{V_{out} = V_s \cdot \frac{D}{1 - D}}
+\]
+
+La batería se conecta con polaridad normal: terminal positivo al nodo $V_{out}^+$ (a través de $R_{int}$) y terminal negativo a GND. Esto simplifica el diseño del circuito y elimina la necesidad del amplificador operacional para invertir la señal de medición.
+
+\subsection{Control CC-CV}
+
+Para la carga segura de baterías Li-ion se implementó un algoritmo de control CC-CV (Corriente Constante -- Voltaje Constante):
+
+\begin{itemize}
+    \item \textbf{Modo CC (Corriente Constante)}: el controlador ajusta el duty cycle para mantener la corriente de carga en el valor objetivo ($I_{target} = 0.25\,\text{A}$). Este límite se establece considerando la potencia máxima del panel solar ($\sim$1\,W): $I_{max} \approx P_{panel} / V_{bat} = 1 / 3.7 \approx 0.27\,\text{A}$.
+    \item \textbf{Modo CV (Voltaje Constante)}: cuando el voltaje en terminales de la batería alcanza $V_{max} = 4.2\,\text{V}$ (voltaje de carga completa para Li-ion), el controlador reduce el duty cycle para mantener este voltaje constante.
+    \item \textbf{Protección}: si el voltaje del panel cae por debajo de $V_{in,min} = 2.0\,\text{V}$, el controlador mantiene un duty cycle mínimo ($D_{min} = 0.05$) para evitar transitorios de corriente.
+\end{itemize}
+
+La corriente de carga se mide indirectamente mediante una resistencia shunt ($R_{shunt} = 10\,\text{m}\Omega$) en serie con la batería:
+\[
+I_{carga} = \frac{V_{shunt}}{R_{shunt}}
+\]
+
+\section{Simulaciones en Simscape Electrical}
+
+\subsection{Modelo de simulación}
+
+Se realizó la simulación del convertidor buck-boost en MATLAB/Simulink utilizando bloques de Simscape Electrical. Los componentes y sus valores son:
+
+\begin{table}[h]
+\centering
+\caption{Parámetros del modelo de simulación}
+\begin{tabular}{lll}
+\toprule
+\textbf{Componente} & \textbf{Parámetro} & \textbf{Valor} \\
+\midrule
+Panel solar (DC) & Voltaje & 5\,V \\
+MOSFET & $R_{on}$ & 0.1\,$\Omega$ \\
+Diodo & $V_f$ & 0.8\,V \\
+Inductor & $L$ & 10\,mH \\
+Capacitor & $C$ & 470\,$\mu$F \\
+Batería Li-ion & $V_{bat}$ & 3.7\,V \\
+Batería Li-ion & $R_{int}$ & 0.1\,$\Omega$ \\
+Batería Li-ion & Capacidad & 6000\,mAh \\
+PWM & Frecuencia & 30\,kHz \\
+\bottomrule
+\end{tabular}
+\label{tab:params}
+\end{table}
+
+El modelo incluye sensores de voltaje en la entrada (panel) y la salida (terminales de la batería), así como un sensor de corriente en serie con la batería para monitorear la corriente de carga. La simulación se ejecuta con el solver \texttt{ode23t} durante 1\,s con paso máximo de $10^{-5}$\,s.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{Images/ConfiguracionSimulink.png}
+    \caption{Configuración del modelo inversora en Simulink}
+    \label{fig:config}
+\end{figure}
+
+Posteriormente, se desarrolló un segundo modelo con la \textbf{topología no inversora} (sección~\ref{sec:noninv}), que incorpora las siguientes mejoras:
+
+\begin{itemize}
+    \item Fuente de voltaje controlada alimentada por \textbf{datos reales de irradiancia} del panel solar (779 muestras, 1 por minuto, del 9 de mayo de 2026, 05:01--17:59).
+    \item Dos MOSFETs (Q1, Q2) y dos diodos (D1, D2) para la topología no inversora.
+    \item Resistencia shunt ($R_{shunt} = 10\,\text{m}\Omega$) con sensor de voltaje para medición de corriente.
+    \item Bloque MATLAB Function que emula el controlador Arduino con algoritmo CC-CV.
+    \item Muestreo discreto a 1\,kHz (bloques Zero-Order Hold) simulando el ADC del Arduino.
+    \item Generación PWM mediante comparación de diente de sierra a 30\,kHz con el duty cycle variable.
+\end{itemize}
+
+\subsection{Verificación con resistencia de carga}
+
+Antes de incorporar el modelo de batería, se verificó el funcionamiento del convertidor con una resistencia de carga puramente resistiva ($R = 470\,\Omega$) para distintos ciclos de trabajo $D$. El objetivo es comparar el voltaje de salida simulado contra el valor teórico ideal dado por:
+\[
+V_{out,\text{teórico}} = V_s \cdot \frac{D}{1-D}
+\]
+
+Por ejemplo, para $V_s = 5\,\text{V}$ y $D = 50\%$:
+\[
+V_{out,\text{teórico}} = 5 \cdot \frac{0.5}{1 - 0.5} = 5 \cdot \frac{0.5}{0.5} = 5.00\,\text{V}
+\]
+
+Los resultados de la simulación se resumen en la Tabla~\ref{tab:resistive}:
+
+\begin{table}[h]
+\centering
+\caption{Voltaje de salida con carga resistiva ($R = 470\,\Omega$, $V_s = 5\,\text{V}$)}
+\begin{tabular}{cccc}
+\toprule
+\textbf{$D$ (\%)} & \textbf{$V_{out}$ simulado (V)} & \textbf{$V_{out}$ teórico (V)} & \textbf{Error (\%)} \\
+\midrule
+20 & 0.56 & 1.25 & 55.6 \\
+50 & 4.20 & 5.00 & 16.0 \\
+60 & 6.69 & 7.50 & 10.7 \\
+80 & 19.11 & 20.00 & 4.4 \\
+\bottomrule
+\end{tabular}
+\label{tab:resistive}
+\end{table}
+
+La discrepancia entre los valores simulados y teóricos se debe a las pérdidas no consideradas en la ecuación ideal: la caída de voltaje directo del diodo ($V_f = 0.8\,\text{V}$) y la resistencia de encendido del MOSFET ($R_{on} = 0.1\,\Omega$). A bajos ciclos de trabajo, el voltaje de salida es pequeño y la caída del diodo representa una fracción significativa de este. Por ejemplo, a $D = 20\%$ el voltaje teórico es apenas 1.25\,V, y una pérdida de 0.8\,V en el diodo reduce el voltaje efectivo en un 64\%. A $D = 80\%$ el voltaje teórico es 20\,V, y la misma caída de 0.8\,V representa solo un 4\%, consistente con el error del 4.4\% observado.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.4\textwidth]{Images/SimulacionDC20.png}
+    \caption{Simulación con $D = 20\%$: $V_{in}$, $V_{out}$ e $I_{carga}$ vs. tiempo. La corriente de carga es nula porque $V_{carga} < V_{bat}$.}
+    \label{fig:dc20}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.4\textwidth]{Images/SimulacionDC50.png}
+    \caption{Simulación con $D = 50\%$: corriente de carga estabilizada en $\sim$1.65\,A (0.27C).}
+    \label{fig:dc50}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.4\textwidth]{Images/SimulacionDC60.png}
+    \caption{Simulación con $D = 60\%$: corriente de carga elevada ($\sim$6.4\,A), por encima del rango seguro.}
+    \label{fig:dc60}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.4\textwidth]{Images/SimulacionDC80.png}
+    \caption{Simulación con $D = 80\%$: corriente de carga muy elevada ($\sim$7.6\,A), riesgosa para la batería.}
+    \label{fig:dc80}
+\end{figure}
+
+\subsection{Simulación con modelo de batería}
+
+Se reemplazó la resistencia de carga con un modelo más realista de la batería Li-ion. La batería se modela como una fuente de voltaje ideal (EMF) en serie con una resistencia interna:
+
+\begin{itemize}
+    \item $V_{bat} = 3.7\,\text{V}$: fuerza electromotriz (EMF) de la celda Li-ion, es decir, el voltaje en circuito abierto de la batería.
+    \item $R_{int} = 0.1\,\Omega$: resistencia interna de la batería, que modela las pérdidas óhmicas internas.
+    \item Capacidad: $6000\,\text{mAh}$ ($6\,\text{Ah}$).
+\end{itemize}
+
+El voltaje en los terminales de la batería ($V_{term}$) difiere del EMF debido a la caída en $R_{int}$:
+\[
+V_{term} = V_{bat} + I_{carga} \cdot R_{int}
+\]
+
+La Tabla~\ref{tab:battery} muestra los resultados de la simulación variando el ciclo de trabajo $D$. Se incluye el \textit{C-rate}, que es la corriente de carga normalizada respecto a la capacidad nominal (un C-rate de 1C equivale a 6\,A para esta batería de 6000\,mAh):
+
+\begin{table}[h]
+\centering
+\caption{Corriente de carga vs. Duty Cycle (batería 3.7\,V / 6000\,mAh)}
+\begin{tabular}{cccc}
+\toprule
+\textbf{$D$ (\%)} & \textbf{$V_{term}$ (V)} & \textbf{$I_{carga}$ (mA)} & \textbf{C-rate} \\
+\midrule
+45 & 3.700 & $\sim$0 & --- \\
+48 & 3.741 & 407 & 0.07C \\
+49 & 3.804 & 1\,037 & 0.17C \\
+50 & 3.865 & 1\,648 & 0.27C \\
+52 & 3.980 & 2\,801 & 0.47C \\
+55 & 4.136 & 4\,357 & 0.73C \\
+\bottomrule
+\end{tabular}
+\label{tab:battery}
+\end{table}
+
+Se observa una \textbf{transición abrupta} cerca de $D \approx 48\%$: por debajo de este valor, el voltaje del convertidor no supera el EMF de la batería ($V_{carga} < V_{bat}$), por lo que la corriente de carga es prácticamente nula. Por encima de $D = 48\%$, cada incremento del duty cycle produce un aumento significativo en la corriente.
+
+Para una carga segura de baterías Li-ion, se recomienda un C-rate entre 0.2C y 0.5C. Esto corresponde al rango $D \approx 49\%$--$52\%$ en este diseño. Con $D = 50\%$ se obtiene una corriente de 1.65\,A (0.27C), y el tiempo estimado de carga completa es:
+\[
+t_{carga} = \frac{\text{Capacidad}}{I_{carga}} = \frac{6000\,\text{mAh}}{1648\,\text{mA}} \approx 3.6\,\text{horas}
+\]
+
+\subsection{Simulación con irradiancia variable y control CC-CV}
+
+Se desarrolló un modelo avanzado utilizando la topología no inversora con datos reales de irradiancia solar. Los datos del panel (voltaje de circuito abierto $V_0$, corriente $I_0$ e irradiancia) fueron recolectados el 9 de mayo de 2026 entre las 05:01 y las 17:59, con una muestra por minuto (779 puntos). El voltaje del panel varía entre 0.85\,V (amanecer) y 5.66\,V (mediodía).
+
+El controlador CC-CV implementado en el bloque MATLAB Function opera de la siguiente manera:
+
+\begin{enumerate}
+    \item Si $V_{in} < 2.0\,\text{V}$: el panel no tiene suficiente voltaje; se mantiene $D = D_{min} = 0.05$ para evitar transitorios de corriente.
+    \item Si $V_{out} \geq 4.2\,\text{V}$: modo CV, se reduce el duty cycle para no exceder el voltaje máximo de la batería.
+    \item Si $I_{carga} > I_{target}$: modo CC, se reduce el duty cycle.
+    \item Si $I_{carga} < 0.95 \cdot I_{target}$: modo CC, se incrementa el duty cycle.
+\end{enumerate}
+
+Se aplica \textit{rate limiting} de $\Delta D_{max} = 0.0005$ por ciclo de control (1\,ms) para evitar oscilaciones, y el duty cycle se acota entre $D_{min} = 0.05$ y $D_{max} = 0.80$.
+
+Los resultados de la simulación con 100\,s de datos reales se muestran en la Fig.~\ref{fig:cccv}:
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Images/SimulacionCCCV.png}
+    \caption{Simulación CC-CV con irradiancia variable: voltaje de entrada, voltaje de salida, corriente de carga y duty cycle.}
+    \label{fig:cccv}
+\end{figure}
+
+\begin{itemize}
+    \item El controlador mantiene la corriente de carga alrededor de 0.25\,A una vez que el panel alcanza voltaje suficiente.
+    \item El duty cycle se ajusta automáticamente entre $\sim$0.5 y $\sim$0.7 según la irradiancia disponible.
+    \item El voltaje de salida se mantiene estable en $\sim$3.8\,V (voltaje de la batería más caída en $R_{int}$).
+    \item El tiempo estimado de carga completa a 0.25\,A es: $t_{carga} = 6000 / 250 = 24\,\text{horas}$, consistente con la baja potencia del panel (1\,W).
+\end{itemize}
+
+\section{Diseño del cargador y funcionamiento}
+
+\subsection{Principio de operación}
+
+El sistema opera de la siguiente manera: el panel solar genera un voltaje variable (típicamente 3--8\,V) que alimenta el convertidor buck-boost. El convertidor adapta este voltaje para cargar la batería Li-ion de 3.7\,V:
+
+\begin{itemize}
+    \item Si el voltaje del panel es \textbf{mayor} que el requerido por la batería, el convertidor opera como \textit{buck} (reductor).
+    \item Si el voltaje del panel es \textbf{menor} que el requerido, opera como \textit{boost} (elevador).
+\end{itemize}
+
+En la topología inversora, la batería se conecta con su terminal positivo al riel de GND del circuito y su terminal negativo al nodo de salida. En la \textbf{topología no inversora}, la batería se conecta con polaridad normal: positivo al nodo $V_{out}^+$ (a través de $R_{int}$) y negativo a GND.
+
+\subsection{Señal PWM y control de carga CC-CV}
+
+La señal PWM se genera a 30\,kHz utilizando el Timer1 del Arduino en modo Fast PWM. El Arduino implementa un control CC-CV midiendo tres señales:
+
+\begin{enumerate}
+    \item \textbf{Voltaje del panel} ($V_{in}$): para determinar si hay suficiente irradiancia para cargar.
+    \item \textbf{Voltaje del shunt} ($V_{shunt}$): para calcular la corriente de carga como $I_{carga} = V_{shunt} / R_{shunt}$.
+    \item \textbf{Voltaje de salida} ($V_{out}$): para detectar cuándo la batería alcanza el voltaje máximo de carga (4.2\,V).
+\end{enumerate}
+
+El algoritmo ajusta el duty cycle con las siguientes reglas:
+\begin{itemize}
+    \item \textbf{Modo CC}: si $I_{carga} < I_{target}$ se incrementa $D$; si $I_{carga} > I_{target}$ se decrementa.
+    \item \textbf{Modo CV}: si $V_{out} \geq 4.2\,\text{V}$ se decrementa $D$ independientemente de la corriente.
+    \item \textbf{Protección}: si $V_{in} < 2.0\,\text{V}$ se mantiene $D_{min}$; el cambio por ciclo se limita a $\Delta D = 0.0005$.
+\end{itemize}
+
+\subsection{Código del controlador CC-CV}
+
+\begin{lstlisting}[language=C++]
+#include <Wire.h>
+#include <Adafruit_ADS1X15.h>
+
+Adafruit_ADS1115 ads;
+
+const float R_SHUNT   = 0.01;
+const float I_TARGET  = 0.25;
+const float V_MAX     = 4.2;
+const float V_IN_MIN  = 2.0;
+const float D_MAX     = 0.80;
+const float D_MIN     = 0.05;
+const float D_STEP    = 0.0005;
+
+float D = D_MIN;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(9, OUTPUT);
+  ads.begin();
+
+  TCCR1A = 0; TCCR1B = 0;
+  TCCR1A |= (1 << COM1A1) | (1 << WGM11);
+  TCCR1B |= (1 << WGM12) | (1 << WGM13);
+  TCCR1B |= (1 << CS10);
+  ICR1 = 533; // 16MHz / 534 = 30kHz
+  OCR1A = ICR1 * D;
+}
+
+void loop() {
+  float V_in = ads.computeVolts(
+    ads.readADC_SingleEnded(3));
+  float V_shunt = ads.computeVolts(
+    ads.readADC_Differential_0_1());
+  float V_out = ads.computeVolts(
+    ads.readADC_SingleEnded(2));
+  float I_charge = V_shunt / R_SHUNT;
+
+  // Control CC-CV
+  if (V_in < V_IN_MIN) {
+    D = D_MIN;
+  } else if (V_out >= V_MAX) {
+    D -= D_STEP * 2; // Modo CV
+  } else if (I_charge > I_TARGET) {
+    D -= D_STEP;      // CC: bajar
+  } else if (I_charge < I_TARGET * 0.95) {
+    D += D_STEP;      // CC: subir
+  }
+
+  D = constrain(D, D_MIN, D_MAX);
+  OCR1A = ICR1 * D;
+  delay(1);
+}
+\end{lstlisting}
+
+\subsection{Componentes del circuito}
+
+\begin{itemize}
+    \item \textbf{Inductor de 10\,mH}: almacena energía en el campo magnético durante cada ciclo de conmutación. Su valor supera el valor crítico calculado ($L_c = 8.33$\,mH) para garantizar conducción continua.
+
+    \item \textbf{Capacitor de 470\,$\mu$F}: filtra el rizado del voltaje de salida, proporcionando una tensión estable a la batería. Su valor excede ampliamente el valor crítico ($C_c = 33.33$\,nF).
+
+    \item \textbf{MOSFETs Q1 y Q2}: actúan como interruptores electrónicos controlados por la señal PWM del Arduino. Conmutan a 30\,kHz con baja resistencia de encendido ($R_{on} = 0.1\,\Omega$). En la topología no inversora, Q1 opera como high-side switch y Q2 como low-side switch.
+
+    \item \textbf{Diodos D1 y D2}: D1 (freewheeling) permite la circulación de corriente del inductor durante la fase de apagado; D2 (salida) dirige la corriente hacia la carga. Caída directa $V_f = 0.8$\,V.
+
+    \item \textbf{Batería Li-ion 3.7\,V / 6000\,mAh}: la batería de carga del vehículo, con una resistencia interna de aproximadamente 0.1\,$\Omega$.
+
+    \item \textbf{Resistencia shunt ($R_{shunt} = 10\,\text{m}\Omega$)}: insertada en serie con la batería para medir la corriente de carga a través de la caída de voltaje.
+
+    \item \textbf{ADS1115}: ADC externo de 16 bits con PGA integrado, utilizado para medir $V_{shunt}$, $V_{out}$ y $V_{in}$ con alta resolución.
+
+    \item \textbf{Arduino}: genera la señal PWM a 30\,kHz y ejecuta el algoritmo de control CC-CV que ajusta el duty cycle según las mediciones de corriente y voltaje.
+\end{itemize}
+
+\subsection{Instrumentación con ADS1115}
+
+Para implementar un control PID que regule la corriente de carga, es necesario medir con precisión tanto la corriente que fluye hacia la batería como los voltajes del circuito. El ADC interno del Arduino (10 bits, $\sim$4.9\,mV/bit) no ofrece la resolución suficiente para medir las pequeñas caídas de voltaje en una resistencia shunt, por lo que se propone utilizar un convertidor analógico-digital externo ADS1115.
+
+El ADS1115 es un ADC de 16 bits con interfaz I2C y amplificador de ganancia programable (PGA) integrado. Esto permite configurar rangos de entrada de hasta $\pm 0.256$\,V con una resolución de $\sim$7.8\,$\mu$V/bit, ideal para medir el voltaje en una resistencia shunt de bajo valor.
+
+\textbf{Resistencia shunt:} Se inserta una resistencia $R_{shunt} = 10\,\text{m}\Omega$ en serie con la batería, entre el terminal negativo de la batería y el nodo de referencia GND del circuito. La caída de voltaje en el shunt es proporcional a la corriente de carga:
+\[
+V_{shunt} = I_{carga} \times R_{shunt}
+\]
+
+Por ejemplo, a una corriente de 0.25\,A, el voltaje en el shunt es 2.5\,mV. Con el PGA del ADS1115 configurado a $\pm 0.256$\,V (resolución de $\sim$7.8\,$\mu$V/bit), se obtiene una resolución de $\sim$0.78\,mA/bit, suficiente para el lazo de control CC-CV.
+
+\textbf{Asignación de pines del ADS1115:} El ADS1115 dispone de 4 entradas analógicas (A0--A3) que pueden operar en modo diferencial o single-ended. La asignación propuesta es:
+
+\begin{table}[h]
+\centering
+\caption{Asignación de pines del ADS1115}
+\begin{tabular}{llll}
+\toprule
+\textbf{Canal} & \textbf{Modo} & \textbf{Nodo del circuito} & \textbf{Medición} \\
+\midrule
+A0 -- A1 & Diferencial & $V_{sense}$ -- GND & $I_{carga}$ (shunt) \\
+A2 & Single-ended & $V_{bat}$ & Voltaje batería \\
+A3 & Single-ended & $V_{in}$ & Voltaje panel \\
+\bottomrule
+\end{tabular}
+\label{tab:ads1115}
+\end{table}
+
+Se utiliza el modo diferencial (A0 -- A1) para la medición de corriente porque el voltaje del shunt es del orden de milivoltios, donde el ruido y las diferencias de referencia podrían introducir errores significativos en una medición single-ended. Los canales A2 y A3 miden en modo single-ended (referidos a GND) los voltajes de la batería y del panel solar respectivamente, los cuales son del orden de voltios y no requieren la precisión adicional del modo diferencial.
+
+La comunicación con el Arduino se realiza mediante el bus I2C (SDA en A4, SCL en A5 del Arduino), lo que permite leer las tres mediciones utilizando solo dos pines digitales del microcontrolador.
+
+La Fig.~\ref{fig:medicion} muestra el esquema del circuito con los nodos de medición etiquetados y sus conexiones al ADS1115.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Images/medicionMC.png}
+    \caption{Esquema del convertidor con nodos de medición para el ADS1115. Los nodos en azul indican los puntos de conexión al ADC externo.}
+    \label{fig:medicion}
+\end{figure}
+
+\section{Diseño PCB e implementación física}
+
+El diseño de la placa PCB se realizó en EasyEDA, integrando todos los componentes del convertidor buck-boost, el circuito de adaptación con el LM358P y los conectores para el panel solar, la batería y el Arduino.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Images/DisenoPCB.png}
+    \caption{Diseño PCB del cargador}
+    \label{fig:pcb}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Images/ImplementacionFisica.png}
+    \caption{Implementación física}
+    \label{fig:fisico}
+\end{figure}
+
+
+\section{Análisis de resultados}
+
+En la implementación física, el cargador proporcionó un voltaje de salida de 4.1\,V con un voltaje de entrada de 6\,V proveniente del panel solar bajo condiciones óptimas de luz solar.
+
+\subsection{Modelo inversor con duty cycle fijo}
+
+La simulación con modelo de batería y topología inversora muestra que el duty cycle óptimo para carga segura está en el rango de 49\%--52\%, donde la corriente se mantiene entre 1\,A y 2.8\,A (0.17C--0.47C). Con $D = 50\%$ se logra una corriente de 1.65\,A, lo que permite cargar la batería de 6000\,mAh en aproximadamente 3.6 horas.
+
+Se observó que la transición de corriente ocurre de forma abrupta alrededor de $D \approx 48\%$: por debajo de este valor, la corriente de carga es prácticamente nula, ya que el voltaje del convertidor no supera la suma del voltaje interno de la batería y las pérdidas del diodo.
+
+\subsection{Modelo no inversor con control CC-CV}
+
+La simulación con datos reales de irradiancia y control CC-CV demostró los siguientes resultados:
+
+\begin{itemize}
+    \item \textbf{Regulación de corriente}: el controlador mantiene la corriente de carga alrededor de $I_{target} = 0.25\,\text{A}$ ($\sim$0.04C) una vez que el panel alcanza voltaje suficiente ($V_{in} > 2.0\,\text{V}$). Este valor es consistente con la potencia máxima del panel ($\sim$1\,W).
+    \item \textbf{Estabilidad}: el \textit{rate limiting} ($\Delta D = 0.0005$ por ciclo) y el duty cycle mínimo ($D_{min} = 0.05$) eliminan las oscilaciones y los transitorios de corriente observados en versiones anteriores del controlador.
+    \item \textbf{Adaptación a irradiancia}: el duty cycle se ajusta automáticamente entre $\sim$0.5 (mediodía, panel a plena potencia) y $D_{min}$ (amanecer/atardecer, panel insuficiente), respondiendo de forma suave a los cambios de irradiancia.
+    \item \textbf{Voltaje de salida}: se mantiene estable en $\sim$3.8\,V (batería 3.7\,V + caída en $R_{int}$), sin exceder el límite de 4.2\,V del modo CV.
+\end{itemize}
+
+La condición inicial del capacitor de salida ($V_{C1}(0) = 3.7\,\text{V}$, igual al EMF de la batería) es necesaria para evitar un transitorio de inrush en $t = 0$. Sin esta condición, la diferencia de voltaje entre la batería cargada y el capacitor descargado produce un pico de corriente de hasta 15\,A.
+
+\section{Conclusión}
+
+Se diseñó e implementó exitosamente un cargador solar basado en un convertidor buck-boost para cargar una batería Li-ion de 3.7\,V / 6000\,mAh. El sistema fue validado tanto en simulación (Simscape Electrical) como en implementación física.
+
+Se desarrollaron dos modelos de simulación: uno con topología inversora y duty cycle fijo, y otro con topología no inversora y control CC-CV alimentado por datos reales de irradiancia. Las simulaciones con duty cycle fijo confirmaron que el convertidor opera correctamente, con un error menor al 5\% respecto a los valores teóricos para $D = 80\%$.
+
+El modelo no inversor con control CC-CV demostró la viabilidad de regular automáticamente la corriente de carga a 0.25\,A utilizando un panel solar de 1\,W. El controlador se adapta a las variaciones de irradiancia a lo largo del día, manteniendo la estabilidad mediante \textit{rate limiting} y un duty cycle mínimo que evita transitorios destructivos. El tiempo estimado de carga completa es de 24 horas, consistente con la limitada potencia del panel.
+
+La implementación física validó el funcionamiento del sistema bajo condiciones reales de irradiancia solar. Como trabajo futuro se propone utilizar un panel de mayor potencia para reducir el tiempo de carga, e implementar seguimiento MPPT (\textit{Maximum Power Point Tracking}) para maximizar la extracción de energía del panel.
+
+\begin{thebibliography}{1}
+
+\bibitem{Rashid2014}
+M. H. Rashid, \emph{Power Electronics: Devices, Circuits, and Applications}, 4th ed. Pearson, 2014.
+
+\bibitem{Nise2011}
+N. S. Nise, \emph{Control Systems Engineering}, 3rd ed. Pomona: Wiley, 2011.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,12 @@
+CLAUDE.md
+.claude/
+.claude.json
+.DS_Store
+matlab-mcp-core-server/
+*.asv
+*.autosave
+*.slxc
+*.original
+slprj/
+matlab-mcp-core-server
+SimulacionesSimulink/BuckBoost_NoProbe.slx
