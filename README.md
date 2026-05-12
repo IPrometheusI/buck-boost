@@ -49,7 +49,7 @@ La corriente se mide con una resistencia shunt de 10mΩ y el ADS1115 en modo dif
 
 ## Requisitos de simulación
 
-- MATLAB R2026a
+- MATLAB R2024a
 - Simulink
 - Simscape + Simscape Electrical
 
@@ -60,4 +60,4 @@ La corriente se mide con una resistencia shunt de 10mΩ y el ADS1115 en modo dif
 - Pablo José Navarro Robles
 - Vladimir Gonzales Morera
 
-*Instituto Tecnológico de Costa Rica — I Semestre 2026*
+*Instituto Tecnológico de Costa Rica — I Semestre 2024*
