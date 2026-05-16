@@ -1,0 +1,261 @@
+(footprint "AST01708MRR"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "AST-01708MR-R-2")
+	(tags "Loudspeaker or Buzzer")
+	(property "Reference" "LS**"
+		(at 0 3.8 0)
+		(layer "F.SilkS")
+		(uuid "1dcf069f-81fc-44a6-8e2b-c74e88668806")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.254)
+			)
+		)
+	)
+	(property "Value" "AST01708MRR"
+		(at 0 3.8 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "e75273e4-e72e-483f-a4a8-e5dd8b7cbc6c")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.254)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "78217e16-cb32-4089-b3df-08349a3ac368")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "04dd39dc-79e7-4aae-8983-303a5ab6a8c9")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_line
+		(start 0 -5.3)
+		(end 0 -5.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "aacc6134-db31-444e-85b8-a1283408ee0a")
+	)
+	(fp_line
+		(start 0 -5.2)
+		(end 0 -5.2)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "9fb24084-1939-4b3c-a409-a97f5ec9fd10")
+	)
+	(fp_line
+		(start 0 -4.7)
+		(end 0 -4.7)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "10da7ab2-208a-4441-82a1-ff997b273e6e")
+	)
+	(fp_line
+		(start 0 12.3)
+		(end 0 12.3)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "93b65f49-cc38-4a86-8935-eef15a20cc2d")
+	)
+	(fp_arc
+		(start 0 -5.3)
+		(mid 0.05 -5.25)
+		(end 0 -5.2)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "131101cd-1a6c-4db3-9ff6-c917110e8e58")
+	)
+	(fp_arc
+		(start 0 -5.2)
+		(mid -0.05 -5.25)
+		(end 0 -5.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "71173921-b424-4b77-a181-c085f6421adc")
+	)
+	(fp_arc
+		(start 0 -4.7)
+		(mid 8.5 3.8)
+		(end 0 12.3)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "6904f959-3da1-4bbe-bdac-2b66b3f62fb7")
+	)
+	(fp_arc
+		(start 0 12.3)
+		(mid -8.5 3.8)
+		(end 0 -4.7)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "f049301d-881c-462e-be1e-6e52eeaa87f2")
+	)
+	(fp_line
+		(start -9.5 -5.7)
+		(end 9.5 -5.7)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "7b99ec3a-7478-45b1-b8bb-9459910a3af5")
+	)
+	(fp_line
+		(start -9.5 13.3)
+		(end -9.5 -5.7)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "8938fdf5-0b58-4784-a454-2712523e2841")
+	)
+	(fp_line
+		(start 9.5 -5.7)
+		(end 9.5 13.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "eb1747cd-80e7-4389-842f-9b402da339fc")
+	)
+	(fp_line
+		(start 9.5 13.3)
+		(end -9.5 13.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "f608e9ca-ebc3-4ff7-8b94-0b47a7d7aa8a")
+	)
+	(fp_line
+		(start 0 -4.7)
+		(end 0 -4.7)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "fcd01554-950f-4e0d-98b9-271ee6dcb86e")
+	)
+	(fp_line
+		(start 0 12.3)
+		(end 0 12.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "5249bb6a-8b0a-4d56-9c1d-4a1ca49daa79")
+	)
+	(fp_arc
+		(start 0 -4.7)
+		(mid 8.5 3.8)
+		(end 0 12.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "da62e80f-a841-4ade-90c5-d8c980ba31ad")
+	)
+	(fp_arc
+		(start 0 12.3)
+		(mid -8.5 3.8)
+		(end 0 -4.7)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "fb2cbc66-96f7-4ff4-a53b-43543969f2c0")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 3.8 0)
+		(layer "F.Fab")
+		(uuid "a9a690f0-d1d7-4409-b8da-100b5fe1d0e2")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.254)
+			)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 0 0)
+		(size 1.5 1.5)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "b5291f90-afaf-408a-8104-3fecfeef4cec")
+	)
+	(pad "2" thru_hole circle
+		(at 0 7.6)
+		(size 1.5 1.5)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "6cc52e40-2a1f-4b67-b369-4b83c412950d")
+	)
+	(embedded_fonts no)
+	(model "${KICAD_3RD_PARTY}/Samacsys.3dshapes/AST-01708MR-R.stp"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

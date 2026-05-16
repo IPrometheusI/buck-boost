@@ -8,5 +8,13 @@ matlab-mcp-core-server/
 *.slxc
 *.original
 slprj/
-matlab-mcp-core-server
-SimulacionesSimulink/BuckBoost_NoProbe.slx
+KiCad/BuckBoost.net
+KiCad/BuckBoost/.history/
+KiCad/BuckBoost/BuckBoost-backups/
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.synctex.gz
+missfont.log

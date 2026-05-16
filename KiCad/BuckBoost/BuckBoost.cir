@@ -1,0 +1,27 @@
+.title KiCad schematic
+C1_470u1 Net-_C1_470u1-+_ GND ECA-1HHG471B
+D2 __D2
+Rshunt1 GND /shunt_h 10m
+U1 __U1
+D1 __D1
+L1 Net-_D1-K_ Net-_D2-A_ 1539M23
+J1 __J1
+Q1 __Q1
+C2_100n1 __C2_100n1
+R2 /vin_div GND ERJ-PC3B1002V
+C4_10u1 __C4_10u1
+R1 /Vin /vin_div ERJ-PC3B1002V
+U2 __U2
+C5_10u1 __C5_10u1
+R6 /Red Net-_D3-A_RED_ 330
+D3 __D3
+R5 /Green Net-_D3-A_GREEN_ 330
+Q2 __Q2
+11 __11
+C3_100n1 __C3_100n1
+R4_10k1 /vout_div GND ERJ-PC3B1002V
+R7 /Decouple GND 100k
+R3_10k1 /Vout /vout_div ERJ-PC3B1002V
+J2 __J2
+Q3 __Q3
+.end

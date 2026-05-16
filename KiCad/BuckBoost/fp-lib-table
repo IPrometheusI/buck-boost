@@ -1,0 +1,6 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "Samacsys") (type "KiCad") (uri "${KIPRJMOD}/Samacsys.pretty") (options "") (descr "Local Samacsys footprints"))
+	(lib (name "KiCad_Personal_Lib") (type "KiCad") (uri "/Users/lockheed/Desktop/CircuitDesign/KiCad_Personal_Lib.pretty") (options "") (descr ""))
+	(lib (name "1_KiCad_Personal_Lib") (type "KiCad") (uri "/Users/lockheed/Desktop/CircuitDesign/1_KiCad_Personal_Lib.pretty") (options "") (descr ""))
+)

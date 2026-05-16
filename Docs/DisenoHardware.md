@@ -5,7 +5,7 @@
 Los GPIO34, GPIO36 y GPIO39 del ESP32 son **solo entrada** (no tienen driver de salida).
 No pueden usarse para PWM, control de transistor ni LEDs. Se reasignaron a pines con salida.
 
-Un LED RGB necesita mínimo 2 GPIOs (pin R y pin G) para lograr 3 colores:
+Un LED bicolor necesita 2 GPIOs (pin R y pin G) para lograr 3 colores:
 - Rojo = R on, G off
 - Amarillo = R on, G on
 - Verde = R off, G on
@@ -20,8 +20,8 @@ Un LED RGB necesita mínimo 2 GPIOs (pin R y pin G) para lograr 3 colores:
 | GPIO26 | Transistor desacople batería | Salida | Controla P-MOSFET (LOW=conectada, HIGH=desconectada) |
 | GPIO32 | LED rojo | Salida | Resistencia 330Ω en serie |
 | GPIO33 | LED verde | Salida | Resistencia 330Ω en serie |
-| GPIO21 | SDA (I2C) | Bidireccional | Pull-up 4.7kΩ a 3.3V (si el módulo ADS no los tiene) |
-| GPIO22 | SCL (I2C) | Bidireccional | Pull-up 4.7kΩ a 3.3V (si el módulo ADS no los tiene) |
+| GPIO21 | SDA (I2C) | Bidireccional | Pull-ups incluidos en el breakout ADS1115 |
+| GPIO22 | SCL (I2C) | Bidireccional | Pull-ups incluidos en el breakout ADS1115 |
 
 ### Pines del ADS1115
 
@@ -29,7 +29,7 @@ Un LED RGB necesita mínimo 2 GPIOs (pin R y pin G) para lograr 3 colores:
 |---------|---------|----------|
 | A0 | Shunt (+) | Bat(−) (lado alto del shunt) |
 | A1 | Shunt (−) | GND (lado bajo del shunt) |
-| A0−A1 | Diferencial | I_carga = V_diff / 0.1Ω |
+| A0−A1 | Diferencial | I_carga = V_diff / 0.01Ω |
 | A2 | V_out | Punto medio divisor batería (×2 en código) |
 | A3 | V_in | Punto medio divisor panel (×2 en código) |
 | VDD | Alimentación | 3.3V (desde ESP32) |
@@ -80,7 +80,8 @@ Bat(−) ─── A0
 ```
 - Modo diferencial A0−A1, PGA ±0.256V
 - Resolución: ~7.8µV/bit → ~0.78mA/bit
-- A 0.25A: V_shunt = 2.5mV (~320 cuentas)
+- A 1.0A: V_shunt = 10mV (~1280 cuentas)
+- A 1.2A: V_shunt = 12mV (~1536 cuentas)
 
 ---
 
@@ -108,13 +109,16 @@ D2(cátodo) ── Source ┤ P-MOSFET ├ Drain ── C1(+) / Bat(+)
 
 ## LED indicador de carga
 
-LED RGB (cátodo común) con 2 pines controlados:
+LED bicolor rojo/verde (Kingbright WP59EGW, cátodo común, 3 pines):
 
 ```
-GPIO32 ── 330Ω ── LED Rojo  ──┐
-                                ├── Cátodo común → GND
-GPIO33 ── 330Ω ── LED Verde ──┘
+GPIO32 ── 330Ω ── Pin 1 (Ánodo Rojo)  ──┐
+                                          ├── Pin 2 (Cátodo común) → GND
+GPIO33 ── 330Ω ── Pin 3 (Ánodo Verde) ──┘
 ```
+
+- Vf rojo = 2.0V typ → I = (3.3−2.0)/330 = 3.9mA ✓
+- Vf verde = 2.2V typ → I = (3.3−2.2)/330 = 3.3mA ✓
 
 | Estado batería | Voltaje | GPIO32 (R) | GPIO33 (G) | Color |
 |---------------|---------|------------|------------|-------|
@@ -141,24 +145,24 @@ Panel(+) ── C_in(10µF) ── LDO 3.3V ── C_out(10µF) ── ESP32 (3V
 
 ## Componentes recomendados
 
-| Componente | Modelo | Especificaciones | Precio aprox. |
-|-----------|--------|-----------------|---------------|
-| Microcontrolador | **ESP32-DevKitC V4** (WROOM-32) | Wi-Fi, BLE, 3.3V lógica, 34 GPIO | $4–6 |
-| ADC externo | **ADS1115** (módulo breakout) | 16-bit, I2C, PGA, 4 canales | $2–3 |
-| LDO 3.3V | **HT7333-A** | Vin 3.5–12V, Vout 3.3V, dropout 100mV, Iq 4µA | $0.30 |
-| MOSFET Q1, Q2 | **IRLZ44N** (×2) | Logic-level, Vgs_th 1–2V, Rds_on 0.022Ω, Id 47A | $0.80 c/u |
-| Diodo D1, D2 | **SS34** (×2) | Schottky, Vf 0.5V, 3A | $0.30 c/u |
-| P-MOSFET desacople | **AO3401A** | P-ch, Vgs_th −0.8V, Rds_on 0.04Ω, SOT-23 | $0.30 |
-| Inductor | **10mH radial** | I_sat > 0.5A, DCR < 1Ω | $1.50 |
-| Capacitor salida | **470µF / 10V electrolítico** | ESR bajo | $0.30 |
-| Rshunt | **10mΩ (0.01Ω) 1% 1W** | Metalfilm o wirewound, baja inductancia | $0.30 |
-| Resistencias divisor | **10kΩ 1% (×4)** | Metalfilm | $0.05 c/u |
-| Capacitores divisor | **100nF cerámico (×2)** | C0G/X7R | $0.05 c/u |
-| Capacitores LDO | **10µF cerámico (×2)** | Entrada y salida del LDO | $0.10 c/u |
-| Resistencias LED | **330Ω (×2)** | Para rojo y verde | $0.05 c/u |
-| LED RGB | **LED RGB 5mm cátodo común** | 20mA por canal | $0.20 |
-| Pull-down gate | **100kΩ (×1)** | Para gate del AO3401A | $0.05 |
-| BMS (opcional) | **Módulo BMS 1S 3A** | Protección sobre-descarga 2.5V, sobre-carga 4.25V | $0.50 |
+| Componente | Modelo | Especificaciones | Mouser |
+|-----------|--------|-----------------|--------|
+| Microcontrolador | **ESP32-DevKitC V4** (WROOM-32) | Wi-Fi, BLE, 3.3V lógica, 34 GPIO | — |
+| ADC externo | **ADS1115** (módulo breakout) | 16-bit, I2C, PGA, 4 canales. Incluye caps de desacoplo y pull-ups I2C | — |
+| LDO 3.3V | **AP2112K-3.3TRG1** (Diodes Inc.) | Vin máx 6V, Vout 3.3V, 600mA, dropout 250mV, SOT-23-5 | [Mouser](https://www.mouser.com/ProductDetail/Diodes-Incorporated/AP2112K-33TRG1/?qs=x6A8l6qLYDDPYHosCdzh/A%3D%3D) |
+| MOSFET Q1, Q2 | **IRLZ44N** (×2) | Logic-level, Vgs_th 1–2V, Rds_on 0.022Ω, Id 47A | — |
+| Diodo D1, D2 | **SS34** (×2) | Schottky, Vf 0.5V, 3A | — |
+| P-MOSFET desacople | **AO3401A** | P-ch, Vgs_th −0.8V, Rds_on 0.04Ω, SOT-23 | — |
+| Inductor | **Hammond 1539M23** | 1mH, 3.5A, DCR 0.195Ω máx., THT radial | [Mouser](https://www.mouser.com/ProductDetail/Hammond-Manufacturing/1539M23) |
+| Capacitor salida | **470µF / 10V electrolítico** | ESR bajo | — |
+| Rshunt | **10mΩ (0.01Ω) 1% 1W** | Metalfilm o wirewound, baja inductancia | — |
+| Resistencias divisor | **10kΩ 1% (×4)** | Metalfilm | — |
+| Capacitores divisor | **100nF cerámico (×2)** | C0G/X7R, en salida de cada divisor | — |
+| Capacitores LDO | **10µF cerámico (×2)** | Entrada y salida del AP2112K | — |
+| Resistencias LED | **330Ω (×2)** | Para rojo y verde | — |
+| LED bicolor | **Kingbright WP59EGW** | 5mm, rojo/verde, cátodo común, THT, 3 pines, Vf 2.0/2.2V | [Mouser](https://www.mouser.com/ProductDetail/Kingbright/WP59EGW?qs=7T7YwZBtMHSEJxkhdk2k2w%3D%3D) |
+| Pull-down gate | **100kΩ (×1)** | Para gate del AO3401A | — |
+| BMS (opcional) | **Módulo BMS 1S 3A** | Protección sobre-descarga 2.5V, sobre-carga 4.25V | — |
 
 ---
 
@@ -166,12 +170,13 @@ Panel(+) ── C_in(10µF) ── LDO 3.3V ── C_out(10µF) ── ESP32 (3V
 
 | Ubicación | Valor | Propósito |
 |-----------|-------|-----------|
-| Entrada LDO | 10µF cerámico | Filtrar voltaje del panel |
-| Salida LDO | 10µF cerámico | Estabilizar 3.3V |
+| Entrada LDO (AP2112K) | 10µF cerámico | Filtrar voltaje del panel |
+| Salida LDO (AP2112K) | 10µF cerámico | Estabilizar 3.3V |
 | VDD del ESP32 | 100nF cerámico | Desacoplo de alta frecuencia (cerca del pin) |
-| VDD del ADS1115 | 100nF cerámico | Desacoplo de alta frecuencia (cerca del pin) |
 | Salida divisor V_in | 100nF cerámico | Estabilizar lectura ADC |
 | Salida divisor V_out | 100nF cerámico | Estabilizar lectura ADC |
+
+> **Nota:** El módulo breakout del ADS1115 ya incluye capacitor de desacoplo en VDD y resistencias pull-up en SDA/SCL. No es necesario agregar componentes externos para el ADS1115.
 
 ---
 
@@ -190,7 +195,7 @@ ESP32-DevKitC V4
 │  3V3    ── VDD ADS1115
 │  GND    ── GND común
 │                     │
-│  Alimentación: LDO HT7333 desde panel
+│  Alimentación: LDO AP2112K-3.3 desde panel
 │                     │
 └─────────────────────┘
 Pines usados: 6 de 34 disponibles

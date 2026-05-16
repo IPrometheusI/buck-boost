@@ -1,0 +1,223 @@
+[
+    {
+        "sheet_name": "Main Sheet",
+        "sheet_path": "/Users/lockheed/Desktop/CircuitDesign/Buck_Boost/KiCad/BuckBoost/BuckBoost.kicad_sch",
+        "paper": {
+            "paper_height": 210,
+            "paper_width": 297
+        },
+        "symbols": [
+            {
+                "reference": "C2_100n1",
+                "x_position": 139.7,
+                "y_position": 46.99,
+                "rotation": 0
+            },
+            {
+                "reference": "U2",
+                "x_position": 62.23,
+                "y_position": 76.2,
+                "rotation": 0
+            },
+            {
+                "reference": "R2",
+                "x_position": 130.81,
+                "y_position": 36.83,
+                "rotation": 0
+            },
+            {
+                "reference": "Q3",
+                "x_position": 241.3,
+                "y_position": 88.9,
+                "rotation": 180
+            },
+            {
+                "reference": "R6",
+                "x_position": 31.75,
+                "y_position": 132.08,
+                "rotation": 90
+            },
+            {
+                "reference": "R4_10k1",
+                "x_position": 241.3,
+                "y_position": 71.12,
+                "rotation": 0
+            },
+            {
+                "reference": "Q2",
+                "x_position": 148.59,
+                "y_position": 96.52,
+                "rotation": 0
+            },
+            {
+                "reference": "L1",
+                "x_position": 123.19,
+                "y_position": 81.28,
+                "rotation": 0
+            },
+            {
+                "reference": "C3_100n1",
+                "x_position": 250.19,
+                "y_position": 78.74,
+                "rotation": 0
+            },
+            {
+                "reference": "#PWR09",
+                "x_position": 167.64,
+                "y_position": 129.54,
+                "rotation": 270
+            },
+            {
+                "reference": "R5",
+                "x_position": 31.75,
+                "y_position": 147.32,
+                "rotation": 90
+            },
+            {
+                "reference": "C1_470u1",
+                "x_position": 177.8,
+                "y_position": 87.63,
+                "rotation": 270
+            },
+            {
+                "reference": "LED1",
+                "x_position": 46.99,
+                "y_position": 139.7,
+                "rotation": 0
+            },
+            {
+                "reference": "#PWR08",
+                "x_position": 138.43,
+                "y_position": 160.02,
+                "rotation": 0
+            },
+            {
+                "reference": "#PWR07",
+                "x_position": 63.5,
+                "y_position": 88.9,
+                "rotation": 0
+            },
+            {
+                "reference": "U1",
+                "x_position": 185.42,
+                "y_position": 127,
+                "rotation": 0
+            },
+            {
+                "reference": "R3_10k1",
+                "x_position": 215.9,
+                "y_position": 71.12,
+                "rotation": 0
+            },
+            {
+                "reference": "Rshunt1",
+                "x_position": 198.12,
+                "y_position": 107.95,
+                "rotation": 0
+            },
+            {
+                "reference": "#PWR01",
+                "x_position": 99.06,
+                "y_position": 66.04,
+                "rotation": 0
+            },
+            {
+                "reference": "C5_10u1",
+                "x_position": 35.56,
+                "y_position": 78.74,
+                "rotation": 90
+            },
+            {
+                "reference": "#PWR03",
+                "x_position": 62.23,
+                "y_position": 139.7,
+                "rotation": 90
+            },
+            {
+                "reference": "C4_10u1",
+                "x_position": 85.09,
+                "y_position": 80.01,
+                "rotation": 270
+            },
+            {
+                "reference": "11",
+                "x_position": 105.41,
+                "y_position": 142.24,
+                "rotation": 0
+            },
+            {
+                "reference": "#PWR06",
+                "x_position": 259.08,
+                "y_position": 106.68,
+                "rotation": 0
+            },
+            {
+                "reference": "R1",
+                "x_position": 109.22,
+                "y_position": 36.83,
+                "rotation": 0
+            },
+            {
+                "reference": "D1",
+                "x_position": 116.84,
+                "y_position": 88.9,
+                "rotation": 270
+            },
+            {
+                "reference": "J1",
+                "x_position": 92.71,
+                "y_position": 60.96,
+                "rotation": 180
+            },
+            {
+                "reference": "#PWR02",
+                "x_position": 163.83,
+                "y_position": 113.03,
+                "rotation": 0
+            },
+            {
+                "reference": "D2",
+                "x_position": 162.56,
+                "y_position": 81.28,
+                "rotation": 180
+            },
+            {
+                "reference": "#PWR05",
+                "x_position": 265.43,
+                "y_position": 73.66,
+                "rotation": 0
+            },
+            {
+                "reference": "J2",
+                "x_position": 243.84,
+                "y_position": 99.06,
+                "rotation": 0
+            },
+            {
+                "reference": "R7",
+                "x_position": 259.08,
+                "y_position": 96.52,
+                "rotation": 0
+            },
+            {
+                "reference": "Q1",
+                "x_position": 114.3,
+                "y_position": 71.12,
+                "rotation": 0
+            },
+            {
+                "reference": "#PWR04",
+                "x_position": 153.67,
+                "y_position": 38.1,
+                "rotation": 0
+            },
+            {
+                "reference": "#PWR010",
+                "x_position": 69.85,
+                "y_position": 162.56,
+                "rotation": 0
+            }
+        ],
+        "sheet_files": []
+    }
+]

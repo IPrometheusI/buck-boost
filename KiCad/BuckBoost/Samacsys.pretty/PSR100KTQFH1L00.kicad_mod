@@ -1,0 +1,232 @@
+(footprint "PSR100KTQFH1L00"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "PSR100KTQFH1L00-2")
+	(tags "Resistor")
+	(property "Reference" "R**"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(uuid "d4c21862-9ed9-48ab-94c3-622d5faf2f6f")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.254)
+			)
+		)
+	)
+	(property "Value" "PSR100KTQFH1L00"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "849547a1-fefb-45c0-b139-b0f8f60abe44")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.254)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "5761f838-ca1e-41d4-92e1-44db465e026e")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "882693bc-2029-4a26-8f8d-a852c305b9d8")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -4 0)
+		(end -4 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "796ae326-31d5-41b8-b3e4-12197681008f")
+	)
+	(fp_line
+		(start -3.9 0)
+		(end -3.9 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "0e44c416-8d89-44de-be01-73f54ff3ec75")
+	)
+	(fp_line
+		(start -1.2 -1.525)
+		(end 1.2 -1.525)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "bae9113a-255f-4ff8-b3e3-12dd7f37ffc1")
+	)
+	(fp_line
+		(start -1.2 1.525)
+		(end 1.2 1.525)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2a1f7735-0191-444e-92ca-fdb9cc8816f0")
+	)
+	(fp_arc
+		(start -4 0)
+		(mid -3.95 -0.05)
+		(end -3.9 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "540e474f-6fd0-42c7-aa32-b847dbbae848")
+	)
+	(fp_arc
+		(start -3.9 0)
+		(mid -3.95 0.05)
+		(end -4 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "7269edd8-885a-488a-aeea-04ffd8628b4b")
+	)
+	(fp_line
+		(start -4.5 -2.7)
+		(end 4.5 -2.7)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "0fde4149-d8f3-4397-aed7-ee43b065e521")
+	)
+	(fp_line
+		(start -4.5 2.7)
+		(end -4.5 -2.7)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "3911baf7-fcdc-4aca-b175-9c1b3f805597")
+	)
+	(fp_line
+		(start 4.5 -2.7)
+		(end 4.5 2.7)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "b8df1939-be36-4325-b87f-3469b4f5da88")
+	)
+	(fp_line
+		(start 4.5 2.7)
+		(end -4.5 2.7)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "44c244e0-445f-4450-927b-d354612ae17a")
+	)
+	(fp_line
+		(start -3.175 -1.525)
+		(end 3.175 -1.525)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "a965832c-f38f-4616-850b-edae9ab24e83")
+	)
+	(fp_line
+		(start -3.175 1.525)
+		(end -3.175 -1.525)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "da0f2d61-5a23-439e-8f75-bd1c292cef54")
+	)
+	(fp_line
+		(start 3.175 -1.525)
+		(end 3.175 1.525)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "5ea1ef09-b2c9-460c-9d5e-e0d0c25c3994")
+	)
+	(fp_line
+		(start 3.175 1.525)
+		(end -3.175 1.525)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "d608f6ce-b2cf-40fd-85df-48aa6efae304")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "f7d924ea-d62d-4e4b-bb84-e0f48b632aa3")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.254)
+			)
+		)
+	)
+	(pad "1" smd rect
+		(at -2.6 0)
+		(size 1.8 3.4)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "6cf02339-4667-4099-bc56-48ad7970a5d1")
+	)
+	(pad "2" smd rect
+		(at 2.6 0)
+		(size 1.8 3.4)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "f5b89e96-c546-4763-83de-dc981b0f5f6a")
+	)
+	(embedded_fonts no)
+	(model "${KICAD_3RD_PARTY}/Samacsys.3dshapes/PSR100KTQFH1L00.stp"
+		(offset
+			(xyz 0 -1.519999958 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)
