@@ -84,30 +84,6 @@ El modelo en Simulink utiliza datos reales de irradiancia solar (779 muestras, 9
   <img src="Reporte/Images/pcb_3d_kicad.png" width="600" alt="PCB vista 3D">
 </p>
 
-## Estructura del proyecto
-
-```
-Buck_Boost/
-├── Datasheets/                    # Hojas de datos de componentes
-├── Docs/
-│   ├── DisenoHardware.md          # Pinout ESP32, ADS1115, BOM
-│   └── PresupuestoPotencia.md     # Análisis de consumo y pérdidas
-├── Firmware/
-│   └── cccv_controller.ino        # Controlador CC-CV (Arduino/ESP32)
-├── KiCad/
-│   └── BuckBoost/                 # Proyecto KiCad (esquemático + PCB)
-├── Reporte/
-│   ├── main.tex                   # Reporte LaTeX (formato IEEE)
-│   ├── main.pdf                   # Reporte compilado
-│   └── Images/                    # Figuras
-├── SimulacionesSimulink/
-│   ├── NonInv_BuckBoost.slx       # Modelo no inversor con CC-CV
-│   ├── datos_panel.xlsx           # Datos reales del panel (779 muestras)
-│   ├── plot_SimulacionCCCV.m      # Script de simulación + gráfica
-│   └── Legacy/                    # Modelos anteriores
-└── README.md
-```
-
 ## Requisitos de simulacion
 
 - MATLAB R2024a+
