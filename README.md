@@ -1,5 +1,13 @@
 # Cargador Solar Buck-Boost para Vehículos Eléctricos
 
+<p align="center">
+  <img src="https://img.shields.io/badge/control-CC--CV-2EA44F" alt="Control CC-CV">
+  <img src="https://img.shields.io/badge/firmware-ESP32-E7352C?logo=espressif&amp;logoColor=white" alt="ESP32">
+  <img src="https://img.shields.io/badge/simulaci%C3%B3n-MATLAB%20%2F%20Simulink-EA4B14" alt="MATLAB y Simulink">
+  <img src="https://img.shields.io/badge/PCB-KiCad-314CB0?logo=kicad&amp;logoColor=white" alt="KiCad">
+  <img src="https://img.shields.io/badge/licencia-MIT-6E40C9" alt="Licencia MIT">
+</p>
+
 Cargador de baterías Li-ion utilizando un convertidor DC/DC Buck-Boost no inversor alimentado por un panel solar de 6W, con control CC-CV (Corriente Constante -- Voltaje Constante) implementado en un ESP32.
 
 ![Simulación CC-CV](Reporte/Images/SimulacionCCCV.png)
