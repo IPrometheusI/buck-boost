@@ -1,0 +1,15 @@
+* Modelos del cargador solar v2. El ensayo "modelos" los compara con las hojas de datos.
+* AO3401A (Alpha & Omega): Vth de -0,5 a -1,3 V; RDS(on) < 60 mohm a -4,5 V y < 85 mohm a -2,5 V
+.model AO3401A VDMOS(pchan Vto=-0.95 Kp=14 Rd=16m Rs=8m Rg=7.8 Lambda=0.02 Cgdmax=0.30n Cgdmin=0.045n A=0.5 Cgs=0.60n Cjo=0.10n M=0.4 Vj=0.7 Is=5p N=1.05 Rb=25m Tt=12n)
+* AO3400A (Alpha & Omega): Vth de 0,65 a 1,45 V; RDS(on) < 32 mohm a 4,5 V y < 48 mohm a 2,5 V
+.model AO3400A VDMOS(nchan Vto=1.05 Kp=32 Rd=8m Rs=4m Rg=3 Lambda=0.02 Cgdmax=0.30n Cgdmin=0.045n A=0.5 Cgs=0.58n Cjo=0.09n M=0.4 Vj=0.7 Is=5p N=1.05 Rb=18m Tt=8n)
+* BSS138LT1G (onsemi): RDS(on) tipica de 5,6 ohm a 2,75 V y 200 mA
+.model BSS138 VDMOS(nchan Vto=1.1 Kp=0.28 Rd=1 Rs=0.3 Rg=20 Cgdmax=20p Cgdmin=3p A=0.5 Cgs=34p Cjo=16p M=0.4 Vj=0.7 Is=0.1p Rb=0.5)
+* FS8205A (Tech Public): 19,5 mohm a 4,5 V y 25 mohm a 2,5 V por transistor
+.model FS8205A VDMOS(nchan Vto=0.75 Kp=38 Rd=8m Rs=4m Rg=2 Cgdmax=0.20n Cgdmin=0.06n A=0.5 Cgs=0.40n Cjo=0.08n Is=5p N=1.05 Rb=15m)
+* MMBT3904 y MMBT3906 (onsemi)
+.model MMBT3904 NPN(Is=6.734f Xti=3 Eg=1.11 Vaf=74.03 Bf=300 Ne=1.259 Ise=6.734f Ikf=66.78m Xtb=1.5 Br=.7371 Nc=2 Rc=1 Cjc=3.638p Mjc=.3085 Vjc=.75 Fc=.5 Cje=4.493p Mje=.2593 Vje=.75 Tr=239.5n Tf=301.2p Itf=.4 Vtf=4 Xtf=2 Rb=10)
+.model MMBT3906 PNP(Is=1.41f Xti=3 Eg=1.11 Vaf=18.7 Bf=180.7 Ne=1.5 Ikf=80m Xtb=1.5 Br=4.977 Nc=2 Rc=2.5 Cjc=9.728p Mjc=.5776 Vjc=.75 Fc=.5 Cje=8.063p Mje=.3677 Vje=.75 Tr=33.42n Tf=179.3p Itf=.4 Vtf=4 Xtf=6 Rb=10)
+* SS54 (MDD): VF < 0,55 V a 5 A. B5819W (MDD): VF < 0,6 V a 1 A
+.model SS54 D(Is=1u N=1.05 Rs=25m Cjo=500p M=0.45 Vj=0.4 BV=40 Ibv=1m)
+.model B5819W D(Is=1u N=1.05 Rs=0.12 Cjo=110p M=0.45 Vj=0.4 BV=40 Ibv=1m)

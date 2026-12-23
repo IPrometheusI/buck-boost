@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "Cargador")(type "KiCad")(uri "${KIPRJMOD}/simbolos.kicad_sym")(options "")(descr "Símbolos del cargador"))
+)

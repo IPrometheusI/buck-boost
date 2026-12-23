@@ -1,0 +1,520 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-noshorthands,es-lcroman]{babel}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,microtype,cite}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,},per-mode=symbol,group-minimum-digits=5,group-separator={\,},retain-explicit-plus,range-phrase={ a }}
+\usepackage[american]{circuitikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.17,/pgf/number format/use comma,/pgf/number format/1000 sep={},
+  every axis/.append style={font=\footnotesize,line width=0.5pt,grid=major,
+  grid style={gray!25,line width=0.3pt},tick align=outside,tick pos=left,
+  legend style={font=\scriptsize,draw=gray!50,fill=white,cells={anchor=west}}}}
+\definecolor{azul}{RGB}{31,94,168}
+\definecolor{naranja}{RGB}{208,92,20}
+\definecolor{verde}{RGB}{38,130,80}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Cargador solar buck-boost de 1 A para una celda de ion de litio},
+  pdfauthor={Maickol A. Fernández Obando, Jordi Pérez Barquero, Pablo J. Navarro Robles, Vladimir González Morera}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\marca}[3]{\node[circle,draw=white,line width=0.6pt,fill=naranja,text=white,font=\sffamily\bfseries\scriptsize,inner sep=0pt,minimum size=3.6mm] at (#1,#2) {#3};}
+
+\makeatletter
+\newcommand{\nuevafila}{\end{@IEEEauthorhalign}\hfill\mbox{}\par\mbox{}\hfill\begin{@IEEEauthorhalign}}
+\makeatother
+
+\begin{document}
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+\title{Cargador Solar Buck-Boost de 1~A\\para una Celda de Ion de Litio}
+\author{\IEEEauthorblockN{Maickol A. Fernández Obando}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+unknownhuman@estudiantec.cr}
+\and
+\IEEEauthorblockN{Jordi Pérez Barquero}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+jordiperezb@estudiantec.cr}
+\nuevafila
+\IEEEauthorblockN{Pablo J. Navarro Robles}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+pablonavarobles0102@estudiantec.cr}
+\and
+\IEEEauthorblockN{Vladimir González Morera}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+vlachogonzalez@estudiantec.cr}}
+\maketitle
+
+\begin{abstract}
+Se presenta el diseño de un cargador que lleva la energía de un panel solar de \qty{6}{\watt} a una celda de ion de litio, con \qty{1}{\ampere} de corriente constante y \qty{4,15}{\volt} de tensión final. Un convertidor buck-boost no inversor se gobierna con una sola variable: por debajo de la unidad trabaja como reductor y por encima como elevador, de modo que en cada momento conmuta un único transistor. Un microcontrolador ATmega328P regula la corriente, la tensión y el punto de máxima potencia del panel con tres lazos integrales, de los que actúa el que menos pide. La celda cuenta además con una protección que no depende del programa. En simulación, el rendimiento a \qty{1}{\ampere} es del \qty{87,6}{\percent}; con las mediciones de un panel real durante un día completo, el cargador entrega \qty{6,7}{\ampere\hour}, el \qty{87}{\percent} de la energía disponible. En 400 placas con tolerancias aleatorias, la tensión final queda entre \num{4,117} y \qty{4,183}{\volt}. El circuito ocupa una placa de dos capas de \qtyproduct{92 x 60}{\milli\metre}, con componentes que cuestan \num{8,23}~USD, y una carcasa impresa en 3D.
+\end{abstract}
+\begin{IEEEkeywords}
+buck-boost no inversor, cargador solar, ion de litio, máxima potencia, CC-CV, ATmega328P, ngspice
+\end{IEEEkeywords}
+
+\section{Introducción}
+Cargar una celda de ion de litio desde un panel solar pequeño plantea dos problemas a la vez. La celda exige una corriente limitada y una tensión final precisa: un exceso de unas decenas de milivoltios acorta su vida y uno mayor es peligroso. El panel, en cambio, es una fuente débil y variable. Su tensión de máxima potencia puede quedar por encima o por debajo de la tensión de la celda, y si se le pide más corriente de la que puede dar, se hunde.
+
+Un convertidor buck-boost no inversor resuelve la primera parte, porque baja o sube la tensión sin invertir la polaridad~\cite{erickson}. Queda por definir cómo se conmuta, quién decide cuánta corriente pedir y qué ocurre si algo falla. Los aportes de este trabajo son:
+\begin{itemize}
+\item una etapa de potencia con una sola variable de mando, que pasa de reductor a elevador sin interrumpir la carga y conmuta un solo transistor a la vez;
+\item un control que reparte el mando entre corriente, tensión y potencia del panel, escrito de forma que el mismo código se graba en el microcontrolador y se ensaya en la computadora;
+\item una validación con mediciones reales del panel, tolerancias, fallas y errores de conexión, que se compara de forma automática con el esquemático de fabricación;
+\item una placa compacta, con cada componente localizado en un distribuidor, y su carcasa.
+\end{itemize}
+
+\section{Diseño del circuito}
+La Fig.~\ref{fig:circuito} muestra la etapa de potencia. El panel entra por $Q_1$, que bloquea la polaridad invertida: su diodo interno arranca el circuito y su canal conduce después con una caída de solo \qty{27}{\milli\volt}.
+
+\begin{figure*}[!t]
+\centering
+\begin{circuitikz}[scale=0.8,transform shape,line width=0.5pt,font=\footnotesize]
+\ctikzset{bipoles/length=1.0cm,transistors/arrow pos=end}
+\tikzset{bloque/.style={draw,fill=azul!7,align=center,font=\scriptsize,inner sep=3pt,line width=0.5pt},senal/.style={azul,font=\scriptsize}}
+% panel y Q1
+\draw (0,0) node[ground]{} to[pvsource,l=Panel] (0,5) -- (0.9,5);
+\node[pmos,rotate=-90,xscale=-1] (q1) at (1.6,5) {}; \draw (0.9,5) -- (q1.D); \node[above] at (1.6,5.2) {$Q_1$};
+\draw (q1.G) to[R,l=$R_1$,a=\qty{10}{\kilo\ohm}] (1.6,1.6) -- (1.6,0) node[ground]{};
+% entrada
+\draw (q1.S) -- (3.3,5) node[circ]{} to[C,l=$C_1$,a=\qty{220}{\micro\farad}] (3.3,0) node[ground]{};
+% Q2
+\node[pmos,rotate=90] (q2) at (5.4,5) {}; \draw (3.3,5) -- (q2.S); \node[above] at (5.4,5.2) {$Q_2$};
+\node[bloque] (ex) at (5.4,3.1) {Excitador\\$Q_3$, $Q_4$, $Q_5$}; \draw (q2.G) -- (ex.north); \draw[Latex-] (ex.south) -- ++(0,-0.8) node[senal,below]{PWM$_A$};
+\draw (q2.D) -- (7.2,5) node[circ]{}; \draw (7.2,0) node[ground]{} to[sD,l=$D_1$] (7.2,5);
+% L1, Q6
+\draw (7.2,5) to[L,l=$L_1$,a=\qty{68}{\micro\henry}] (9.7,5) node[circ]{};
+\node[nmos] (q6) at (9.7,2.4) {}; \draw (9.7,5) -- (q6.D); \draw (q6.S) -- (9.7,0) node[ground]{}; \node[right] at (9.75,2.4) {$Q_6$};
+\draw[Latex-] (q6.G) -- ++(-0.25,0) node[senal,left]{PWM$_B$};
+% D2 y Q7
+\draw (9.7,5) to[sD,l_=$D_2$] (12.3,5) node[circ]{};
+\node[pmos,rotate=-90] (q7) at (11,6.5) {}; \draw (9.7,5) |- (q7.D); \draw (q7.S) -| (12.3,5); \node[below] at (11,6.35) {$Q_7$};
+\draw[Latex-] (q7.G) -- ++(0,0.35) node[senal,above]{Puente (por $Q_8$)};
+% salida
+\draw (12.3,5) to[C,l=$C_3$,a=\qty{470}{\micro\farad}] (12.3,0) node[ground]{};
+\draw (12.3,5) to[fuse,l=$F_1$] (15.2,5) node[circ]{} to[battery1,l=Celda] (15.2,3.2);
+\node[bloque,minimum width=1.5cm] (u4) at (15.2,2.75) {FS8205A}; \draw (15.2,3.2) -- (u4.north);
+\draw (u4.south) -- (15.2,2.2) node[circ]{} to[R,l_=$R_{11}$,a^=\qty{50}{\milli\ohm}] (15.2,0) node[ground]{};
+\node[bloque] (u3) at (17.9,2.75) {DW01A}; \draw[-Latex] (u3) -- (u4); \draw (15.2,5) -| (u3.north);
+\node[bloque] (u2) at (17.9,1.6) {INA180A1\\$\times 20$}; \draw (15.2,2.2) -| ($(u2.west)+(-0.35,0)$) -- (u2.west); \draw[-Latex] (u2.south) -- ++(0,-0.45) node[senal,below]{$V_{I}$};
+\node[senal,above] at (3.3,5.05) {VIN}; \node[senal,above right] at (12.3,5.02) {VOUT}; \node[senal,above] at (7.2,5.05) {SW1}; \node[senal,above left] at (9.7,5.02) {SW2};
+\end{circuitikz}
+\caption{Etapa de potencia, protección y medida de corriente. $Q_1$, $Q_2$ y $Q_7$ son AO3401A; $Q_6$, AO3400A; $D_1$ y $D_2$, SS54. PWM$_A$, PWM$_B$, Puente y $V_I$ van al microcontrolador.}\label{fig:circuito}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\begin{circuitikz}[scale=0.71,transform shape,line width=0.5pt,font=\small]
+\ctikzset{bipoles/length=0.95cm,transistors/arrow pos=end}
+\tikzset{bloque/.style={draw,fill=azul!7,align=center,inner sep=3pt,line width=0.5pt},senal/.style={azul}}
+% (a) excitador
+\begin{scope}
+\draw (0,5.6) node[senal,left]{VIN} -- (5.0,5.6);
+\draw (0.6,5.6) node[circ]{} to[R,l_=$R_2$,a^=\qty{1}{\kilo\ohm}] (0.6,3.4) node[circ]{};
+\node[nmos] (q3) at (0.6,1.9) {}; \draw (0.6,3.4) -- (q3.D); \draw (q3.S) -- (0.6,0.3) node[ground]{}; \node[right] at (0.65,1.9) {$Q_3$};
+\draw (q3.G) -- (-0.7,1.9) node[circ]{} -- (-0.95,1.9) node[senal,left]{PWM$_A$}; \draw (-0.7,1.9) to[R,l_=$R_4$] (-0.7,0.3) node[ground]{};
+\draw (0.6,3.4) -- (1.9,3.4) node[circ]{};
+\node[npn] (q4) at (3.5,4.5) {}; \node[pnp] (q5) at (3.5,2.3) {};
+\draw (1.9,3.4) |- (q4.B); \draw (1.9,3.4) |- (q5.B); \draw (q4.C) -- (3.5,5.6) node[circ]{}; \draw (q4.E) -- (q5.E); \draw (q5.C) -- (3.5,0.3) node[ground]{};
+\node[right] at (3.55,4.5) {$Q_4$}; \node[right] at (3.55,2.3) {$Q_5$};
+\draw (1.9,3.4) to[R,l=$R_3$,a=\qty{1}{\kilo\ohm}] (3.5,3.4) node[circ]{};
+\node[pmos] (q2) at (5.0,3.4) {}; \draw (3.5,3.4) -- (q2.G); \draw (q2.S) -- (5.0,5.6); \draw (q2.D) -- (5.0,1.9) node[senal,below]{SW1}; \node[right] at (5.05,3.4) {$Q_2$};
+\node at (2.2,-0.9) {(a) Excitador de $Q_2$};
+\end{scope}
+% (b) proteccion y corriente
+\begin{scope}[shift={(11.3,0)}]
+\draw (0,6.45) node[senal,right]{Desde $F_1$} -- (0,6.2) to[battery1,l=Celda] (0,5.0);
+\node[nmos,yscale=-1] (qa) at (0,4.15) {}; \node[nmos] (qb) at (0,2.75) {}; \draw (0,5.0) -- (qa.S); \draw (qa.D) -- (qb.D); \draw (qb.S) -- (0,1.9) node[circ]{};
+\draw (0,1.9) to[R,l_=$R_{11}$,a^=\qty{50}{\milli\ohm}] (0,0.3) node[ground]{};
+\node[right,align=left] at (0.1,3.45) {FS8205A};
+\node[bloque,minimum width=1.5cm,minimum height=3.9cm] (u3) at (-3.9,3.45) {DW01A};
+\draw (qa.G) -- (u3.east |- qa.G) node[right,above,xshift=3mm]{OD}; \draw (qb.G) -- (u3.east |- qb.G) node[above,xshift=3mm]{OC};
+\draw (0,5.0) node[circ]{} -- (-3.15,5.0) node[above,xshift=4mm]{GND};
+\draw (0,1.9) to[R,l_=$R_{10}$,a^=\qty{1}{\kilo\ohm}] (-2.2,1.9) -- (-3.15,1.9) node[above,xshift=3mm]{CS};
+\draw (0,6.2) node[circ]{} to[R,l_=$R_9$,a^=\qty{100}{\ohm}] (-1.7,6.2) -- (-3.9,6.2) -- (u3.north); \draw (-1.9,6.2) node[circ]{} to[C,l_=$C_5$] (-1.9,5.0) node[circ]{};
+\node[op amp,noinv input up,scale=0.8,anchor=+] (u2) at (1.45,1.9) {}; \draw (0,1.9) -- (u2.+); \draw (u2.-) -| (1.3,0.3) node[ground]{};
+\node[above] at (2.35,2.2) {INA180A1};
+\draw (u2.out) to[R,l=$R_{12}$] (u2.out -| 4.4,0) node[circ]{} -- ++(0.2,0) node[senal,right]{$V_I$}; \draw (u2.out -| 4.4,0) to[C,l_=$C_7$] (4.4,0.3) node[ground]{};
+\node at (0,-0.9) {(b) Protección y medida de corriente};
+\end{scope}
+% (c) alimentacion y divisores
+\begin{scope}[shift={(17.35,0)}]
+\draw (0,5.9) node[senal,left]{VIN} to[sD,l=$D_3$] (1.3,5.9) -- (1.5,5.9); \node[bloque] (u6) at (2.1,5.9) {HT7333};  \draw (1.3,5.9) -- (u6.west);
+\draw (u6.east) -- (3.1,5.9) node[circ]{} node[senal,above right,xshift=-1mm]{\qty{3,3}{\volt}} to[R,l_=$R_{18}$] (4.8,5.9) node[circ]{} node[senal,above]{VREF}; \draw (4.8,4.3) node[ground]{} to[zD,l_=$U_5$] (4.8,5.9);
+\draw (3.1,5.9) to[C,l_=$C_{12}$] (3.1,4.3) node[ground]{};
+\foreach \x/\n/\a/\b/\t in {0.3/VOUT/\qty{47}{\kilo\ohm}/\qty{47}{\kilo\ohm}/$V_O$,2.6/VIN/\qty{30}{\kilo\ohm}/\qty{10}{\kilo\ohm}/$V_P$}{
+ \draw (\x,3.2) node[senal,above]{\n} to[R,l_=\a] (\x,1.75) node[circ]{} to[R,l_=\b] (\x,0.3) node[ground]{}; \draw (\x,1.75) -- (\x+0.35,1.75) node[senal,right]{\t};}
+\draw (4.9,3.2) node[senal,above]{VREF} to[R,l_=\qty{10}{\kilo\ohm}] (4.9,1.75) node[circ]{} to[thermistor ntc,l_=$RT_1$] (4.9,0.3) node[ground]{}; \draw (4.9,1.75) -- (5.25,1.75) node[senal,right]{$V_T$};
+\node at (2.5,-0.9) {(c) Alimentación, referencia y divisores};
+\end{scope}
+\end{circuitikz}
+\caption{Detalle de los bloques de la Fig.~\ref{fig:circuito}. $V_I$, $V_O$, $V_P$ y $V_T$ van al conversor del microcontrolador; los divisores llevan un capacitor de filtro que no se dibuja.}\label{fig:detalle}
+\end{figure*}
+
+\subsection{Una variable, dos modos}
+Un buck-boost de cuatro interruptores se puede conmutar por pares, con todos sus elementos activos en cada ciclo, o trabajar como reductor o elevador según haga falta~\cite{erickson}. Aquí se eligió lo segundo. La variable $u$ define el ciclo de trabajo de ambos transistores:
+\begin{equation}
+(D_A,D_B)=\begin{cases}(u,\,0), & 0\le u\le 1,\\ (1,\,u-1), & 1<u\le\num{1,5}.\end{cases}
+\label{eq:u}
+\end{equation}
+Sin pérdidas, la relación de tensiones es
+\begin{equation}
+\frac{V_{OUT}}{V_{IN}}=\begin{cases}u, & u\le 1,\\ \dfrac{1}{2-u}, & u>1,\end{cases}
+\label{eq:m}
+\end{equation}
+que es continua en $u=1$, igual que su pendiente. El control puede cruzar de un modo al otro sin cambiar de ley; solo suma a $u$ un valor fijo cuando cambia el estado de $Q_7$, que se explica a continuación. Con el panel de este diseño, el convertidor trabaja casi siempre como reductor, y el modo elevador queda para poco sol o un panel muy caliente con la celda casi llena.
+
+En modo reductor $Q_6$ no conmuta, y toda la corriente de salida pasa por $D_2$. $Q_7$ lo cortocircuita cuando la corriente supera \qty{150}{\milli\ampere} y lo libera por debajo de \qty{60}{\milli\ampere}, antes de que la corriente pueda invertirse. También lo abre al pasar a elevador. En cada cambio, el programa ajusta $u$ en \num{0,07} para compensar la caída de $D_2$. Con las caídas incluidas, el ciclo de trabajo y el rizado de $L_1$ son
+\begin{align}
+D_A&=\frac{V_{OUT}+I(R_L+R_{Q7})+V_F}{V_{IN}-I R_{Q2}+V_F}, \label{eq:d}\\
+\Delta I_L&=\frac{\left[V_{OUT}+I(R_L+R_{Q7})+V_F\right](1-D_A)}{L_1 f_s}. \label{eq:di}
+\end{align}
+Con \qty{5,2}{\volt} de entrada, una celda de \qty{3,7}{\volt} y \qty{1}{\ampere}, \eqref{eq:d} da \num{0,79}. Al descontar los \qty{0,24}{\micro\second} que $Q_2$ tarda en apagarse queda $u=\num{0,78}$; la simulación necesita \num{0,79}. De~\eqref{eq:di}, el pico de corriente es de \qty{1,22}{\ampere}, frente a \qty{1,20}{\ampere} simulados, lejos de los \qty{2,6}{\ampere} que admite $L_1$.
+
+\subsection{Dimensionamiento}
+La frecuencia de conmutación es la mayor que da el temporizador del microcontrolador con 8~bits, \qty{8}{\mega\hertz}$/256=\qty{31,25}{\kilo\hertz}$. A esa frecuencia, \qty{68}{\micro\henry} dejan un rizado de \qty{0,43}{\ampere}, menos de la mitad de la corriente de carga. $C_1$ sostiene la corriente pulsante de $Q_2$ para que el panel vea una corriente casi continua, y $C_3$ hace lo mismo en la salida cuando conmuta $Q_6$; cada uno tiene en paralelo un capacitor cerámico de \qty{22}{\micro\farad} para los flancos. La Tabla~\ref{tab:esfuerzos} compara el mayor esfuerzo simulado de cada pieza con su límite. Las temperaturas de unión suponen \qty{45}{\celsius} de ambiente y la resistencia térmica de la hoja de datos.
+
+\begin{table}[!t]
+\caption{Esfuerzo máximo simulado y límite de cada pieza}\label{tab:esfuerzos}
+\centering
+\begin{tabularx}{\columnwidth}{@{}Yrr@{}}
+\toprule
+Magnitud & Simulado & Límite\\
+\midrule
+Pico de corriente en $L_1$ & \qty{1,50}{\ampere} & \qty{2,6}{\ampere}\\
+Corriente eficaz en $C_1$ & \qty{0,40}{\ampere} & \qty{0,60}{\ampere}\\
+Corriente eficaz en $C_3$ & \qty{0,17}{\ampere} & \qty{0,45}{\ampere}\\
+Tensión en $C_3$ & \qty{5,34}{\volt} & \qty{16}{\volt}\\
+Unión de $Q_2$ & \qty{60}{\celsius} & \qty{150}{\celsius}\\
+Unión de $D_1$ & \qty{56}{\celsius} & \qty{125}{\celsius}\\
+Unión de $D_2$, como elevador & \qty{70}{\celsius} & \qty{125}{\celsius}\\
+Corriente en $F_1$ & \qty{1,0}{\ampere} & \qty{2,0}{\ampere}\\
+Potencia en $R_{11}$ & \qty{0,05}{\watt} & \qty{1}{\watt}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Excitación de $Q_2$}
+$Q_2$ es de canal~P para poder encenderlo sin una tensión mayor que la del panel. En su excitador (Fig.~\ref{fig:detalle}a), $Q_3$ traslada la señal de \qty{3,3}{\volt} hasta VIN, y $Q_4$ y $Q_5$, en seguidor complementario, dan la corriente que cargan y descargan la compuerta. La tensión $V_{GS}$ alcanza \qty{-3,97}{\volt} con el panel en \qty{3,9}{\volt}, por encima de los \qty{2,5}{\volt} para los que el fabricante especifica su resistencia~\cite{ao3401}. El retardo es menor de \qty{10}{\nano\second} al encender y de \num{189} a \qty{361}{\nano\second} al apagar. Una resistencia en cada compuerta mantiene todo apagado mientras el microcontrolador arranca o si aún no está programado.
+
+\subsection{Medida y resolución}
+El INA180A1 amplifica por 20 la caída en $R_{11}$~\cite{ina180} (Fig.~\ref{fig:detalle}b), lo que da exactamente \qty{1}{\volt\per\ampere}. La tensión de salida y la del panel llegan por divisores de 2 y de 4 (Fig.~\ref{fig:detalle}c). La referencia del conversor es un LM4040 externo de \qty{2,5}{\volt} y \qty{0,5}{\percent}, porque la interna del ATmega328P puede variar cerca de un \qty{10}{\percent}~\cite{atmega}. Cada cuenta equivale a \qty{2,44}{\milli\ampere} y \qty{4,88}{\milli\volt}. El modulador trabaja a \qty{31,25}{\kilo\hertz} con 8~bits, muy poco para regular con suavidad; en cada periodo, un acumulador reparte la fracción sobrante entre ciclos sucesivos y la resolución media llega a 16~bits.
+
+\subsection{Control}
+Cada \qty{1,024}{\milli\second} el programa mide y calcula tres errores, en miliamperios y milivoltios:
+\begin{equation}
+\begin{aligned}
+e_I&=\tfrac{3}{4}\,(I_{ref}-I),\\
+e_V&=4\,(V_{ref}+I R_s-V_{OUT}),\\
+e_P&=V_{P}-V_{P,ref}.
+\end{aligned}
+\label{eq:errores}
+\end{equation}
+El menor de los tres mueve la variable de mando:
+\begin{equation}
+u_{k+1}=u_k+2^{-16}\,\min(e_I,\,e_V,\,e_P).
+\label{eq:min}
+\end{equation}
+Con sol de sobra manda $e_I$ y la carga es a corriente constante; cerca del final manda $e_V$; si el sol no alcanza, manda $e_P$ y el panel se queda en $V_{P,ref}$. Como hay un solo integrador, no hace falta lógica para pasar de un modo a otro. El término $I R_s$ compensa \qty{100}{\milli\ohm}, el mínimo que suman $F_1$, el FS8205A y $R_{11}$, para que la celda nunca reciba más de lo previsto.
+
+La Fig.~\ref{fig:control} resume el lazo. Su dinámica se puede calcular: con el panel en \qty{5,2}{\volt}, la corriente cambia $K\approx\qty{10}{\ampere}$ por unidad de $u$, de modo que cada paso corrige una fracción
+\begin{equation}
+q=\frac{3}{4}\cdot\frac{1000\,K}{2^{16}}\approx\num{0,12},\qquad \tau=\frac{-T_c}{\ln(1-q)}=\qty{8,2}{\milli\second},
+\label{eq:tau}
+\end{equation}
+con $T_c=\qty{1,024}{\milli\second}$. La simulación da \qty{8,4}{\milli\second}. Aun con un paso de retardo en la medida, el lazo es estable mientras $q<1$; como $K$ crece con la tensión del panel, a \qty{8,5}{\volt} llega a \num{0,19} y queda un margen de cinco veces. El programa limita además el aumento de $u$ a un \qty{0,4}{\percent} por paso: al terminar la precarga, la corriente sube de \num{0,1} a \qty{1}{\ampere} en \qty{0,12}{\second} y sin sobrepaso.
+
+La consigna $V_{P,ref}$ se ajusta con el método de perturbar y observar~\cite{femia,esram}: cada \qty{100}{\milli\second} cambia \qty{60}{\milli\volt} y conserva el sentido si la potencia aumentó. La potencia se mide en la salida, así que lo que se maximiza es lo que recibe la celda, con las pérdidas del convertidor incluidas. La Tabla~\ref{tab:carga} resume la secuencia de carga.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Latex,line width=0.5pt,
+ b/.style={draw,fill=azul!7,align=center,minimum height=6mm,inner sep=2.5pt},s/.style={align=center,inner sep=1pt}]
+\node[s] (i) at (0,2.2) {$I$}; \node[s] (v) at (0,1.1) {$V_{OUT}$}; \node[s] (p) at (0,0) {$V_P$};
+\node[b] (ei) at (1.9,2.2) {$\frac34(I_{ref}-I)$}; \node[b] (ev) at (1.9,1.1) {$4\,(V_{ref}+IR_s$\\$-\,V_{OUT})$}; \node[b] (ep) at (1.9,0) {$V_P-V_{P,ref}$};
+\node[b] (mp) at (1.9,-1.15) {Perturbar y observar};
+\node[b,minimum height=26mm] (mn) at (3.75,1.1) {mín}; \node[b] (it) at (5.0,1.1) {$\displaystyle\sum$}; \node[b] (pw) at (6.75,1.1) {Modulador\\ec.~\eqref{eq:u}};
+\foreach \a/\b in {i/ei,v/ev,p/ep} \draw[->] (\a) -- (\b);
+\draw[->] (ei) -- (ei -| mn.west) node[midway,above]{$e_I$}; \draw[->] (ev) -- (mn) node[midway,above]{$e_V$}; \draw[->] (ep) -- (ep -| mn.west) node[midway,above]{$e_P$};
+\draw[->] (mn) -- (it); \draw[->] (it) -- (pw) node[midway,above]{$u$}; \draw[->] (mp) -- (ep) node[midway,right]{$V_{P,ref}$};
+\draw[->] (pw.north) -- ++(0,0.55) node[above]{PWM$_A$}; \draw[->] (pw.south) -- ++(0,-0.55) node[below]{PWM$_B$};
+\node[s] (iv) at (-0.1,-1.15) {$I,V_{OUT}$}; \draw[->] (iv) -- (mp);
+\end{tikzpicture}
+\caption{Control de la carga. Los tres errores comparten un solo integrador.}\label{fig:control}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Secuencia de carga}\label{tab:carga}
+\centering
+\begin{tabularx}{\columnwidth}{@{}lYl@{}}
+\toprule
+Estado & Condición & Acción\\
+\midrule
+Espera & Panel por debajo de \qty{4,5}{\volt} & Apagado\\
+Precarga & Celda por debajo de \qty{3,0}{\volt} & \qty{0,1}{\ampere}, hasta \qty{1}{\hour}\\
+Carga & Celda entre \num{3,0} y \qty{4,15}{\volt} & \qty{1}{\ampere} o máxima potencia\\
+Completa & Menos de \qty{0,1}{\ampere} a \qty{4,15}{\volt} & Apagado hasta \qty{4,0}{\volt}\\
+Falla & Sin celda, sobrecorriente o fuera de \qtyrange{0}{45}{\celsius} & Apagado y aviso\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Protección}
+El programa no es la última defensa. Un DW01A~\cite{dw01} vigila la celda y abre dos transistores en serie (FS8205A, Fig.~\ref{fig:detalle}b) por sobrecarga, descarga excesiva o cortocircuito, aunque el microcontrolador se detenga con $Q_2$ encendido. $F_1$, un fusible rearmable, limita las corrientes de falla, y un termistor bajo la celda detiene la carga fuera del rango de temperatura. El temporizador de vigilancia del microcontrolador lo reinicia si el programa se bloquea.
+
+\section{Validación}
+\subsection{Método}
+El circuito completo se simuló en ngspice~\cite{ngspice}, con modelos ajustados a las hojas de datos y dentro de sus valores máximos. El control actúa en décimas de segundo y una carga dura horas, demasiado para simular cada conmutación en ngspice; por eso el lazo cerrado se ensayó con un modelo conmutado propio, con pasos de \qty{0,25}{\micro\second}, que ejecuta el mismo archivo de control que se graba en el microcontrolador. En cinco puntos de operación, ambos difieren en \qty{0,043}{\ampere} como máximo. El panel se representa con el modelo de un diodo~\cite{villalva}, ajustado a 779 mediciones de tensión y corriente a máxima potencia de un panel de \qty{6}{\watt}; a pleno sol da \qty{4,93}{\watt}, frente a \qty{4,99}{\watt} medidos.
+
+La Fig.~\ref{fig:panel} compara el modelo con las mediciones. Cuando el panel entrega más de \qty{0,5}{\watt}, su punto de máxima potencia se mantiene entre \num{5,14} y \qty{5,66}{\volt}, siempre por encima de la celda, y el modelo lo sigue con un error eficaz de \qty{0,08}{\volt}.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=5.0cm,xmin=0,xmax=7,ymin=0,ymax=1.35,xlabel={Tensión del panel (V)},ylabel={Corriente (A)},legend pos=north west,legend columns=3,legend style={/tikz/every even column/.append style={column sep=3pt}}]
+\addplot[gray,line width=0.7pt,forget plot] table[x=V,y=I]{datos/panel_25.dat};
+\addplot[gray,line width=0.7pt,forget plot] table[x=V,y=I]{datos/panel_50.dat};
+\addplot[gray,line width=0.7pt,forget plot] table[x=V,y=I]{datos/panel_75.dat};
+\addplot[gray,line width=0.7pt] table[x=V,y=I]{datos/panel_100.dat}; \addlegendentry{Modelo}
+\addplot[azul,line width=1pt,dashed] table[x=V,y=I]{datos/panel_mpp.dat}; \addlegendentry{Máxima potencia}
+\addplot[only marks,mark=*,mark size=0.7pt,naranja] table[x=V,y=I]{datos/panel_medido.dat}; \addlegendentry{Medido}
+\node[font=\scriptsize,gray!70!black,anchor=south west] at (axis cs:0.1,0.93) {\qty{100}{\percent}}; \node[font=\scriptsize,gray!70!black,anchor=south west] at (axis cs:0.1,0.70) {\qty{75}{\percent}};
+\node[font=\scriptsize,gray!70!black,anchor=south west] at (axis cs:0.1,0.465) {\qty{50}{\percent}}; \node[font=\scriptsize,gray!70!black,anchor=south west] at (axis cs:0.1,0.23) {\qty{25}{\percent} de sol};
+\end{axis}
+\end{tikzpicture}
+\caption{Modelo del panel con cuatro niveles de sol y mediciones a máxima potencia.}\label{fig:panel}
+\end{figure}
+
+Un programa ejecuta nueve ensayos y comprueba 1665 condiciones. El último exporta la lista de conexiones del esquemático de KiCad y la compara, terminal por terminal, con el circuito simulado: lo que se valida es lo que se fabrica. La Tabla~\ref{tab:resumen} reúne los resultados.
+
+\begin{table}[!t]
+\caption{Resultados de la simulación}\label{tab:resumen}
+\centering
+\begin{tabularx}{\columnwidth}{@{}Yr@{}}
+\toprule
+Magnitud & Resultado\\
+\midrule
+Corriente de carga & \qty{0,995}{\ampere}\\
+Rendimiento a \qty{1}{\ampere}, de \num{5,2} a \qty{3,7}{\volt} & \qty{87,6}{\percent}\\
+Rendimiento en 45 puntos de operación & \num{80,5} a \qty{93,1}{\percent}\\
+Potencia extraída con 20 a \qty{50}{\percent} de sol & $>$~\qty{99,7}{\percent}\\
+Potencia extraída con \qty{5}{\percent} de sol & \qty{94}{\percent}\\
+Tensión final, 400 placas & \num{4,117} a \qty{4,183}{\volt}\\
+Corriente de carga, 400 placas & \num{0,977} a \qty{1,023}{\ampere}\\
+Consumo de la celda sin sol & \qty{47}{\micro\ampere}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Conmutación}
+La Fig.~\ref{fig:ondas} muestra los dos modos a \qty{1}{\ampere}. Como reductor, SW1 alterna entre la tensión del panel y una caída de diodo bajo tierra, mientras SW2 queda fijo en la salida. Como elevador ocurre lo contrario: SW1 queda en la tensión del panel y SW2 alterna entre tierra y la salida. En los dos casos la corriente de $L_1$ no llega a cero.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 3,horizontal sep=3mm,vertical sep=2.5mm,xticklabels at=edge bottom,yticklabels at=edge left},width=0.565\columnwidth,height=3.25cm,xmin=0,xmax=64,xtick={0,16,32,48},ylabel style={at={(axis description cs:-0.21,0.5)},anchor=south}]
+\nextgroupplot[title={Reductor, \num{5,2} a \qty{3,7}{\volt}},title style={font=\scriptsize,yshift=-1.5mm},ymin=-1.5,ymax=6.5,ytick={0,3,6},ylabel={SW1 (V)}] \addplot[azul,line width=0.8pt] table[x=t,y=sw1]{datos/ondas_reductor.dat};
+\nextgroupplot[title={Elevador, \num{4,0} a \qty{4,1}{\volt}},title style={font=\scriptsize,yshift=-1.5mm},ymin=-1.5,ymax=6.5,ytick={0,3,6}] \addplot[azul,line width=0.8pt] table[x=t,y=sw1]{datos/ondas_elevador.dat};
+\nextgroupplot[ymin=-1.5,ymax=6.5,ytick={0,3,6},ylabel={SW2 (V)}] \addplot[verde,line width=0.8pt] table[x=t,y=sw2]{datos/ondas_reductor.dat};
+\nextgroupplot[ymin=-1.5,ymax=6.5,ytick={0,3,6}] \addplot[verde,line width=0.8pt] table[x=t,y=sw2]{datos/ondas_elevador.dat};
+\nextgroupplot[ymin=0,ymax=1.8,ytick={0,0.5,1,1.5},ylabel={$I_{L1}$ (A)},xlabel={Tiempo (\unit{\micro\second})}] \addplot[naranja,line width=0.9pt] table[x=t,y=il]{datos/ondas_reductor.dat};
+\nextgroupplot[ymin=0,ymax=1.8,ytick={0,0.5,1,1.5},xlabel={Tiempo (\unit{\micro\second})}] \addplot[naranja,line width=0.9pt] table[x=t,y=il]{datos/ondas_elevador.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Formas de onda en ngspice durante dos periodos, con \qty{1}{\ampere} hacia la celda.}\label{fig:ondas}
+\end{figure}
+
+La Fig.~\ref{fig:relacion} comprueba~\eqref{eq:m} en 30 puntos de operación, con el panel entre \num{4,0} y \qty{7,2}{\volt} y la celda entre \num{3,2} y \qty{4,1}{\volt}. La relación crece con $u$ en los dos modos, como predice la ecuación. A \qty{1}{\ampere} los puntos se desplazan a la derecha, porque el mando compensa las caídas; el efecto es mayor como elevador, donde $Q_7$ está abierto y $D_2$ conduce. A \qty{0,25}{\ampere} y con el panel más alto quedan sobre la curva: la corriente de $L_1$ llega a cero en cada ciclo.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.9cm,xmin=0.3,xmax=1.3,ymin=0.3,ymax=1.35,xlabel={Variable de mando $u$},ylabel={$V_{OUT}/V_{IN}$},legend pos=south east]
+\addplot[gray!70!black,line width=0.9pt,domain=0.3:1] {x}; \addlegendentry{Ideal, ec.~\eqref{eq:m}}
+\addplot[gray!70!black,line width=0.9pt,domain=1:1.3,forget plot] {1/(2-x)};
+\addplot[only marks,mark=*,mark size=1.5pt,azul] table[x=u,y=M]{datos/relacion_025.dat}; \addlegendentry{\qty{0,25}{\ampere}}
+\addplot[only marks,mark=square*,mark size=1.4pt,naranja] table[x=u,y=M]{datos/relacion_1.dat}; \addlegendentry{\qty{1}{\ampere}}
+\draw[dashed,gray,line width=0.6pt] (axis cs:1,0.3) -- (axis cs:1,1.35); \node[font=\scriptsize,anchor=north east] at (axis cs:0.99,1.33) {Reductor}; \node[font=\scriptsize,anchor=north west] at (axis cs:1.01,1.33) {Elevador};
+\end{axis}
+\end{tikzpicture}
+\caption{Relación de tensiones frente a la variable de mando: ecuación y ngspice.}\label{fig:relacion}
+\end{figure}
+
+La Fig.~\ref{fig:cruce} muestra el paso de un modo al otro en lazo cerrado, con un panel limitado que carga una celda cada vez más llena. Cuando $u$ llega a 1 se abre $Q_7$ y el programa suma \num{0,07}. La corriente pasa de \num{0,79} a \qty{0,73}{\ampere} en \qty{2}{\milli\second} y no se interrumpe; la diferencia se debe a la caída de $D_2$, que el panel ya no puede compensar con más potencia.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=1 by 2,vertical sep=2.5mm,xticklabels at=edge bottom},width=\columnwidth,height=3.1cm,xmin=-60,xmax=60,ylabel style={at={(axis description cs:-0.105,0.5)},anchor=south}]
+\nextgroupplot[ymin=0.94,ymax=1.11,ytick={0.95,1,1.05,1.1},yticklabels={{0,95},1,{1,05},{1,1}},ylabel={$u$}] \addplot[azul,line width=1pt] table[x=t,y=u]{datos/cruce.dat};
+\nextgroupplot[ymin=0,ymax=1.1,ytick={0,0.5,1},ylabel={Corriente (A)},xlabel={Tiempo desde el cambio de modo (ms)}] \addplot[naranja,line width=1pt] table[x=t,y=i]{datos/cruce.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Paso de reductor a elevador durante la carga.}\label{fig:cruce}
+\end{figure}
+
+\subsection{Rendimiento}
+La Fig.~\ref{fig:ef} muestra el rendimiento entre el panel y la celda. Disminuye al subir la tensión del panel, porque $D_1$ conduce durante una parte mayor del ciclo. En todos estos puntos $Q_7$ está activo; sin él, a \qty{5,2}{\volt} y \qty{1}{\ampere} el rendimiento bajaría del \num{87,6} al \qty{81,5}{\percent}.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.975\columnwidth,height=4.9cm,xmin=0.2,xmax=1.05,ymin=80,ymax=96,xtick={0.25,0.5,0.75,1},xlabel={Corriente de carga (A)},ylabel={Rendimiento (\%)},legend pos=north east,legend columns=3]
+\addplot[verde,line width=1pt,mark=triangle*,mark size=1.8pt] table[x=I,y=ef]{datos/rendimiento_4_5.dat}; \addlegendentry{\qty{4,5}{\volt}}
+\addplot[azul,line width=1pt,mark=*,mark size=1.5pt] table[x=I,y=ef]{datos/rendimiento_5_2.dat}; \addlegendentry{\qty{5,2}{\volt}}
+\addplot[naranja,line width=1pt,mark=square*,mark size=1.4pt] table[x=I,y=ef]{datos/rendimiento_7_2.dat}; \addlegendentry{\qty{7,2}{\volt}}
+\end{axis}
+\end{tikzpicture}
+\caption{Rendimiento del panel a la celda, con una celda de \qty{3,7}{\volt} y tres tensiones de panel.}\label{fig:ef}
+\end{figure}
+
+La Fig.~\ref{fig:perdidas} reparte los \qty{527}{\milli\watt} que se pierden en el punto nominal. No hay un responsable único: $Q_2$, el inductor y $D_1$ suman la mitad, y la medida de corriente y las protecciones ($Q_1$, $F_1$, $R_{11}$ y FS8205A), casi un tercio.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.86\columnwidth,height=5.2cm,xbar,bar width=6pt,xmin=0,xmax=120,ymin=0.4,ymax=9.6,xlabel={Pérdida (mW)},ytick={1,...,9},yticklabels={$Q_1$,Resto,FS8205A,$Q_7$,$R_{11}$,$F_1$,$D_1$,$L_1$,$Q_2$},ymajorgrids=false,nodes near coords,every node near coord/.append style={font=\scriptsize,/pgf/number format/.cd,fixed,precision=0}]
+\addplot[draw=azul!80!black,fill=azul!45] table[x=mW,y=n]{datos/perdidas.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Pérdidas a \qty{1}{\ampere}, con \qty{5,2}{\volt} en el panel y una celda de \qty{3,7}{\volt}.}\label{fig:perdidas}
+\end{figure}
+
+\subsection{Carga completa}
+La Fig.~\ref{fig:carga} muestra una carga de principio a fin con el programa real. Para no simular horas, la celda del modelo es de \qty{83}{\milli\ampere\hour}, unas 36 veces menor que una de \qty{3}{\ampere\hour}. La precarga entrega \qty{0,1}{\ampere} hasta los \qty{3}{\volt}; luego la corriente se mantiene en \qty{1}{\ampere} hasta el \qty{88}{\percent} de la carga. Al llegar a \qty{4,15}{\volt} toma el mando el lazo de tensión y la corriente decae sin salto. El programa se detiene cuando pasa \qty{30}{\second} por debajo de \qty{0,1}{\ampere}, con la celda al \qty{96}{\percent}.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=1 by 2,vertical sep=2.5mm,xticklabels at=edge bottom},width=\columnwidth,height=3.5cm,xmin=0,xmax=420,xtick={0,60,...,420},ylabel style={at={(axis description cs:-0.095,0.5)},anchor=south}]
+\nextgroupplot[ymin=2.8,ymax=4.4,ytick={3,3.5,4},ylabel={Celda (V)}] \addplot[azul,line width=1pt] table[x=t,y=v]{datos/carga.dat};
+\nextgroupplot[ymin=0,ymax=1.2,ytick={0,0.5,1},ylabel={Corriente (A)},xlabel={Tiempo (s)}] \addplot[naranja,line width=1pt] table[x=t,y=i]{datos/carga.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Carga completa de una celda simulada de \qty{83}{\milli\ampere\hour}: precarga, corriente constante, tensión constante y fin.}\label{fig:carga}
+\end{figure}
+
+\subsection{Seguimiento del panel}
+En la Fig.~\ref{fig:nube} una nube reduce el sol a la cuarta parte durante \qty{4}{\second}. Antes y después el panel tiene potencia de sobra y manda la corriente de \qty{1}{\ampere}. Al llegar la nube, el control reduce el mando antes de que el panel se hunda: su tensión no baja de \qty{5,13}{\volt}, y en \qty{0,7}{\second} la potencia extraída supera el \qty{98}{\percent} de la disponible. La carga no se interrumpe. Con un \qty{5}{\percent} de sol solo circulan \qty{29}{\milli\ampere}, unas doce cuentas del conversor, y el seguimiento pierde precisión.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.7cm,xmin=0,xmax=13,ymin=0,ymax=6.8,xlabel={Tiempo (s)},ylabel={Potencia (W)},legend pos=north east,legend columns=2]
+\addplot[naranja,line width=0.9pt,dashed] table[x=t,y=disp]{datos/nube.dat}; \addlegendentry{Disponible}
+\addplot[azul,line width=1.1pt] table[x=t,y=ext]{datos/nube.dat}; \addlegendentry{Extraída}
+\end{axis}
+\end{tikzpicture}
+\caption{Potencia del panel durante el paso de una nube.}\label{fig:nube}
+\end{figure}
+
+La Fig.~\ref{fig:dia} aplica el cargador a las mediciones de un día completo, con nubes pasajeras. De los \qty{28,3}{\watt\hour} que el panel podía dar, la celda recibe \qty{24,5}{\watt\hour}, es decir, \qty{6,7}{\ampere\hour}. El límite de \qty{1}{\ampere} actúa solo \qty{38}{\minute}: casi siempre es el sol el que fija la corriente, señal de que el cargador tiene el tamaño adecuado para este panel.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.9cm,xmin=5,xmax=18,ymin=0,ymax=6.4,legend image post style={line width=1.3pt},xtick={6,8,...,18},xlabel={Hora},ylabel={Potencia (W)},legend pos=north east,legend columns=2]
+\addplot[naranja,line width=0.5pt] table[x=h,y=disp]{datos/dia.dat}; \addlegendentry{Disponible}
+\addplot[azul,line width=0.6pt] table[x=h,y=celda]{datos/dia.dat}; \addlegendentry{En la celda}
+\end{axis}
+\end{tikzpicture}
+\caption{Potencia medida del panel a lo largo de un día y potencia que recibe la celda.}\label{fig:dia}
+\end{figure}
+
+\subsection{Tolerancias}
+La tensión final depende de la referencia, del divisor de VOUT y del conversor. Con piezas del \qty{0,1}{\percent} en el divisor y variaciones aleatorias en todas ellas, las 400 placas simuladas (Fig.~\ref{fig:final}) terminan por debajo de los \qty{4,20}{\volt} que admite la celda, con una media de \qty{4,150}{\volt}. Este margen es la razón para no fijar \qty{4,20}{\volt} como consigna, a cambio de una pequeña parte de la capacidad.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.2cm,ybar interval,xmin=4.10,xmax=4.21,ymin=0,ymax=125,xlabel={Tensión final de la celda (V)},ylabel={Placas},xtick={4.10,4.12,...,4.21},x tick label style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},grid=none,x tick label as interval=false]
+\addplot[draw=azul!80!black,fill=azul!35] table[x=V,y=placas]{datos/final.dat};
+\draw[naranja,line width=0.9pt,dashed] (axis cs:4.20,0) -- (axis cs:4.20,125);
+\end{axis}
+\end{tikzpicture}
+\caption{Tensión final en 400 placas con tolerancias aleatorias. La línea marca el máximo de la celda.}\label{fig:final}
+\end{figure}
+
+\subsection{Fallas y errores de conexión}
+La Tabla~\ref{tab:fallas} reúne los casos ensayados. El único que el circuito no resuelve es la celda invertida: la corriente encuentra camino por los diodos de la etapa de potencia hasta que $F_1$ se calienta. Los signos impresos junto al portapilas indican la posición correcta.
+
+\begin{table}[!t]
+\caption{Respuesta ante fallas}\label{tab:fallas}
+\centering
+\begin{tabularx}{\columnwidth}{@{}p{0.40\columnwidth}Y@{}}
+\toprule
+Situación & Resultado\\
+\midrule
+Panel invertido & No llega tensión al circuito\\
+Celda retirada a \qty{1}{\ampere} & Corte en \qty{2,8}{\milli\second}; VOUT $\le$ \qty{5,34}{\volt}\\
+Encendido sin celda & Aviso antes de \qty{5}{\second}\\
+Programa detenido con $Q_2$ encendido & El DW01A corta; celda $\le$ \qty{4,314}{\volt}\\
+Cortocircuito en la salida & El DW01A corta\\
+Programador de \qty{5}{\volt} conectado & \qty{12}{\milli\ampere}; la etapa de potencia no se alimenta\\
+Celda invertida & Pico de \qty{13,4}{\ampere} hasta que actúa $F_1$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Placa y programación}
+La placa (Fig.~\ref{fig:placa}) mide \qtyproduct{92 x 60}{\milli\metre} y lleva sus 62 componentes en la cara superior. La energía avanza de izquierda a derecha por el borde superior, y el control ocupa el centro. Los lazos por los que circula corriente pulsante son cortos y tienen debajo un plano de tierra casi continuo (Fig.~\ref{fig:cobre}). Todas las piezas pasivas son 0805 o mayores, para poder soldarlas a mano, salvo el termistor: es un 0402 porque debe caber entre la placa y la celda. Las revisiones eléctrica y de fabricación, con los límites de JLCPCB~\cite{jlc}, terminan sin errores. Los componentes tienen existencias comprobadas en LCSC y suman \num{8,23}~USD por placa; el microcontrolador, el portapilas y las dos borneras son el \qty{61}{\percent} de esa cifra.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\node[inner sep=0] (p) {\includegraphics[width=\columnwidth]{figuras/placa.jpg}};
+\begin{scope}[shift={(p.south west)},x={(p.south east)},y={(p.north west)}]
+\marca{0.035}{0.90}{1}\marca{0.385}{0.777}{2}\marca{0.155}{0.42}{3}\marca{0.652}{0.507}{4}\marca{0.765}{0.415}{5}\marca{0.50}{0.19}{6}\marca{0.965}{0.86}{7}\marca{0.79}{0.965}{8}
+\end{scope}
+\end{tikzpicture}
+\caption{Modelo de la placa. 1:~panel; 2:~conversión; 3:~protección y medida de corriente; 4:~microcontrolador; 5:~programación y puerto serie; 6:~celda 18650 y termistor; 7:~celda externa; 8:~indicador.}\label{fig:placa}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.49\columnwidth]{figuras/cobre_superior.png}\hfill\includegraphics[width=0.49\columnwidth]{figuras/cobre_inferior.png}
+\caption{Cobre de la cara superior (izquierda) y de la inferior (derecha), ambas vistas desde arriba.}\label{fig:cobre}
+\end{figure}
+
+El ATmega328P trabaja a \qty{8}{\mega\hertz} con su oscilador interno, sin cristal ni cargador de arranque, y se programa por un conector ISP de seis pines con un Arduino Uno como programador. El Arduino alimenta el microcontrolador con \qty{5}{\volt}, y un diodo impide que esa tensión llegue a la etapa de potencia. El programa ocupa el \qty{16}{\percent} de la memoria e informa por un puerto serie el estado, las mediciones y qué lazo tiene el mando.
+
+\section{Carcasa}
+La carcasa (Fig.~\ref{fig:carcasa}) se modeló en Autodesk Fusion sobre el modelo tridimensional de la placa. Mide \qtyproduct{98 x 66 x 31}{\milli\metre} y se imprime en tres piezas sin soportes: base, tapa y cubierta de la celda. La cubierta se quita con dos tornillos para cambiar la celda sin descubrir la electrónica, y una ventana en la tapa deja a mano los conectores de programación y serie. Cuatro tornillos M3 atraviesan la placa y se enroscan en insertos metálicos (Fig.~\ref{fig:corte}). En el modelo no hay interferencias entre las piezas, la placa, la celda y los tornillos.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/carcasa.jpg}
+\caption{Carcasa cerrada y vista explosionada.}\label{fig:carcasa}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.88\columnwidth]{figuras/corte.jpg}
+\caption{Corte por los tornillos: la cubierta de la celda, a la izquierda, es más alta que la tapa.}\label{fig:corte}
+\end{figure}
+
+\section{Limitaciones}
+Todos los resultados provienen de la simulación: la placa no se ha fabricado ni medido, y la carcasa no se ha impreso. Los modelos no incluyen el calentamiento de los componentes ni las inductancias de las pistas, así que el rendimiento real puede ser algo menor. La energía diaria corresponde a un solo día y a una celda capaz de recibirla completa; una 18650 común, de unos \qty{3}{\ampere\hour}, se llenaría antes de mediodía. Las primeras mediciones previstas son la tensión de referencia, la corriente de carga, la tensión final y el rendimiento a \qty{1}{\ampere}.
+
+\section{Conclusiones}
+Una sola variable de mando basta para que un convertidor buck-boost pase de reducir a elevar sin interrumpir la carga y con un único transistor conmutando, y un selector de mínimo reparte ese mando entre la corriente, la tensión y la potencia del panel sin lógica de transición. Con las mediciones de un panel real, el cargador lleva a la celda el \qty{87}{\percent} de la energía disponible en el día. La tensión final se mantiene bajo \qty{4,20}{\volt} con todas las tolerancias simuladas, y la protección de la celda no depende del programa.
+
+Las pérdidas están repartidas, por lo que mejorar el rendimiento exigiría cambiar varias piezas a la vez; el primer candidato es sustituir $D_1$ por un transistor. El diseño está listo para fabricarse, y el paso pendiente es comparar estas cifras con mediciones en la placa.
+
+\begin{thebibliography}{99}
+\bibitem{erickson} R. W. Erickson y D. Maksimović, \textit{Fundamentals of Power Electronics}, 3.ª ed. Cham: Springer, 2020.
+\bibitem{ao3401} Alpha \& Omega Semiconductor, «AO3401A: 30V P-Channel MOSFET», hoja de datos. [En línea]. Disponible en: \url{https://www.lcsc.com/product-detail/C15127.html}
+\bibitem{ina180} Texas Instruments, «INAx180 Low- and High-Side Voltage Output, Current-Sense Amplifiers», hoja de datos. [En línea]. Disponible en: \url{https://www.ti.com/lit/gpn/ina180}
+\bibitem{atmega} Microchip Technology, «ATmega48A/PA/88A/PA/168A/PA/328/P», hoja de datos DS40002061. [En línea]. Disponible en: \url{https://www.microchip.com/en-us/product/atmega328p}
+\bibitem{femia} N. Femia, G. Petrone, G. Spagnuolo y M. Vitelli, «Optimization of perturb and observe maximum power point tracking method», \textit{IEEE Trans. Power Electron.}, vol.~20, n.º~4, pp.~963--973, julio de 2005.
+\bibitem{esram} T. Esram y P. L. Chapman, «Comparison of photovoltaic array maximum power point tracking techniques», \textit{IEEE Trans. Energy Convers.}, vol.~22, n.º~2, pp.~439--449, junio de 2007.
+\bibitem{dw01} «DW01A: one cell lithium-ion/polymer battery protection IC», hoja de datos. [En línea]. Disponible en: \url{https://www.lcsc.com/product-detail/C351410.html}
+\bibitem{ngspice} «ngspice: open source SPICE simulator». [En línea]. Disponible en: \url{https://ngspice.sourceforge.io}
+\bibitem{villalva} M. G. Villalva, J. R. Gazoli y E. Ruppert Filho, «Comprehensive approach to modeling and simulation of photovoltaic arrays», \textit{IEEE Trans. Power Electron.}, vol.~24, n.º~5, pp.~1198--1208, mayo de 2009.
+\bibitem{jlc} JLCPCB, «PCB manufacturing \& assembly capabilities». [En línea]. Disponible en: \url{https://jlcpcb.com/capabilities/pcb-capabilities}. Consultado el 23 de diciembre de 2026.
+\end{thebibliography}
+\end{document}

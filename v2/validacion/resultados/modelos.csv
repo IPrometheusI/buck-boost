@@ -1,0 +1,11 @@
+pieza,parametro,modelo,maximo,unidad
+AO3401A,RDS(on) a 4.5 V,44.46,60,mohm
+AO3401A,RDS(on) a 2.5 V,72.494,85,mohm
+AO3400A,RDS(on) a 4.5 V,21.164,32,mohm
+AO3400A,RDS(on) a 2.5 V,34.218,48,mohm
+BSS138,RDS(on) a 2.75 V,4007.1,10000,mohm
+FS8205A,RDS(on) a 4.5 V,19.074,28,mohm
+FS8205A,RDS(on) a 2.5 V,27.345,38,mohm
+SS54,VF a 5 A,0.54391,0.55,V
+SS54,VF a 1 A,0.4002,0.45,V
+B5819W,VF a 1 A,0.4952,0.6,V

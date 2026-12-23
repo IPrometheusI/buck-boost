@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Cargador")(type "KiCad")(uri "${KIPRJMOD}/huellas.pretty")(options "")(descr "Huellas del cargador"))
+)

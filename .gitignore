@@ -8,9 +8,13 @@ matlab-mcp-core-server/
 *.slxc
 *.original
 slprj/
-KiCad/BuckBoost.net
-KiCad/BuckBoost/.history/
-KiCad/BuckBoost/BuckBoost-backups/
+v1/KiCad/BuckBoost.net
+v1/KiCad/BuckBoost/.history/
+v1/KiCad/BuckBoost/BuckBoost-backups/
+v2/PCB/cargador-backups/
+v2/PCB/.history/
+*.kicad_prl
+__pycache__/
 
 # LaTeX build artifacts
 *.aux

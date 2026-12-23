@@ -1,104 +1,86 @@
-# Cargador Solar Buck-Boost para Vehículos Eléctricos
+<div align="center">
 
-<p align="center">
-  <img src="https://img.shields.io/badge/control-CC--CV-2EA44F" alt="Control CC-CV">
-  <img src="https://img.shields.io/badge/firmware-ESP32-E7352C?logo=espressif&amp;logoColor=white" alt="ESP32">
-  <img src="https://img.shields.io/badge/simulaci%C3%B3n-MATLAB%20%2F%20Simulink-EA4B14" alt="MATLAB y Simulink">
-  <img src="https://img.shields.io/badge/PCB-KiCad-314CB0?logo=kicad&amp;logoColor=white" alt="KiCad">
-  <img src="https://img.shields.io/badge/licencia-MIT-6E40C9" alt="Licencia MIT">
-</p>
+# Cargador solar buck-boost
 
-Cargador de baterías Li-ion utilizando un convertidor DC/DC Buck-Boost no inversor alimentado por un panel solar de 6W, con control CC-CV (Corriente Constante -- Voltaje Constante) implementado en un ESP32.
+Carga una celda Li-ion a 1 A desde un panel solar de 6 W, con control de corriente y tensión constantes (CC-CV).
+El repositorio reúne dos versiones del proyecto.
 
-![Simulación CC-CV](Reporte/Images/SimulacionCCCV.png)
+![KiCad](https://img.shields.io/badge/KiCad-PCB%20rev.%202.0-314CB0?logo=kicad&logoColor=white)
+![ngspice](https://img.shields.io/badge/ngspice-simulaci%C3%B3n-e16737)
+![Autodesk Fusion](https://img.shields.io/badge/Fusion-dise%C3%B1o%203D-0696D7?logo=autodesk&logoColor=white)
+![Control](https://img.shields.io/badge/control-ATmega328P-1f6feb)
+![Estado](https://img.shields.io/badge/estado-v1%20simulada%20%C2%B7%20v2%20simulada-yellow)
+![Licencia](https://img.shields.io/badge/licencia-MIT-6E40C9)
 
-## Especificaciones
+<table>
+  <tr>
+    <th align="center" width="50%">Versión 1</th>
+    <th align="center" width="50%">Versión 2 (actual)</th>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="v1/Reporte/Images/pcb_3d_kicad.png" alt="PCB de la versión 1" width="420"><br>
+      <sub>ESP32 DevKit, piezas through-hole de Mouser</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="v2/PCB/docs/render_3d_top.png" alt="PCB de la versión 2" width="420"><br>
+      <sub>ATmega328P y piezas SMD de LCSC, con carcasa</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="v1/README.md"><b>Ver versión 1</b></a> ·
+      <a href="v1/Reporte/main.pdf">Reporte</a>
+    </td>
+    <td align="center" width="50%">
+      <a href="v2/README.md"><b>Ver versión 2</b></a> ·
+      <a href="v2/paper/Cargador_Solar_v2.pdf">Paper</a> ·
+      <a href="v2/PCB/README.md">PCB</a> ·
+      <a href="v2/firmware/README.md">Firmware</a> ·
+      <a href="v2/validacion/README.md">Validación</a> ·
+      <a href="v2/3D/README.md">Diseño 3D</a>
+    </td>
+  </tr>
+</table>
 
-| Parámetro | Valor |
-|-----------|-------|
-| Batería | Li-ion 3.7V / 6000mAh |
-| Voltaje de carga máximo | 4.2V |
-| Corriente de carga (CC) | ~1.0A promedio |
-| Panel solar | 6V / 6W, Vmpp real ~5.5V |
-| Inductor | Bourns 1140-102K-RC, 1mH |
-| Capacitor | Panasonic ECA-1HHG471B, 470uF/50V |
-| Frecuencia PWM | 30kHz |
-| Microcontrolador | ESP32-DevKit V1 |
-| ADC externo | ADS1115 (16-bit, I2C) |
-| Rshunt | 10mOhm (ROHM GMR100HJBFA10L0) |
+</div>
 
-## Topología
+## Principio de funcionamiento
 
-El convertidor utiliza una topología **buck-boost no inversora** con dos MOSFETs (Q1, Q2) y dos diodos Schottky (D1, D2), manteniendo la polaridad positiva en la salida para conectar la batería directamente.
+Las dos versiones usan un convertidor **buck-boost no inversor**: baja o sube la tensión del panel hasta la que
+pide la celda, sin invertir la polaridad. Un microcontrolador mide la corriente y la tensión, y ajusta el ciclo de
+trabajo. Primero carga a corriente constante y, al final, a tensión constante.
 
-<p align="center">
-  <img src="Reporte/Images/TopologiaNoInversoraBuckBoost.png" width="600" alt="Topología no inversora">
-</p>
+Lo que cambia es cómo se manejan los transistores, qué pasa cuando el sol no alcanza y quién protege la celda.
 
-La relación de conversión ideal es:
+## Diferencias entre versiones
 
-$$V_{out} = V_{in} \cdot \frac{D}{1 - D}$$
-
-## Control CC-CV
-
-El algoritmo de carga opera en tres modos con prioridad descendente:
-
-1. **Proteccion**: si V_panel < 2.0V, mantiene D_min = 0.05.
-2. **Voltaje Constante (CV)**: cuando V_bat >= 4.2V, reduce D agresivamente (2x step).
-3. **Corriente Constante (CC)**: ajusta D para mantener I_carga ~1.0A promedio.
-
-La corriente se mide con una resistencia shunt de 10mOhm y el ADS1115 en modo diferencial (resolucion ~0.78 mA/bit).
-
-## Simulacion (Simscape Electrical)
-
-El modelo en Simulink utiliza datos reales de irradiancia solar (779 muestras, 9 mayo 2024) y emula el controlador CC-CV del ESP32.
-
-<p align="center">
-  <img src="Reporte/Images/Medicion_MCU.png" width="700" alt="Modelo Simulink completo">
-</p>
-
-### Resultados
-
-- Corriente de carga regulada a ~1.0A promedio (condiciones ideales)
-- Duty cycle estable en ~0.535 para Vin ~5.14V
-- Voltaje de salida ~3.81V, sin exceder 4.2V
-- Convergencia desde D_min en ~4.85s
-
-## Diseno PCB (KiCad)
-
-### Esquematico
-
-<p align="center">
-  <img src="Reporte/Images/esquematico_kicad.png" width="700" alt="Esquemático KiCad">
-</p>
-
-### PCB Layout
-
-<p align="center">
-  <img src="Reporte/Images/pcb_kicad.png" width="600" alt="PCB layout">
-</p>
-
-### Vista 3D
-
-<p align="center">
-  <img src="Reporte/Images/pcb_3d_kicad.png" width="600" alt="PCB vista 3D">
-</p>
-
-## Requisitos de simulacion
-
-- MATLAB R2024a+
-- Simulink
-- Simscape + Simscape Electrical
+| | Versión 1 | Versión 2 |
+| --- | --- | --- |
+| Microcontrolador | ESP32 DevKit V1 | ATmega328P-AU, programado por ISP con un Arduino |
+| Excitación del transistor de lado alto | 3,3 V directos a un canal N: no llega a encender | Canal P con su circuito de excitación |
+| Corriente de carga en ngspice, con 5,2 V → 3,7 V | 0,003 A con el ciclo del informe; 0,13 A con el máximo del firmware | 1,0 A |
+| Conmutación | Los dos transistores a la vez | Solo uno: reductor o elevador |
+| Rendimiento a 1 A, 5,2 V → 3,7 V | 64 %, con las piezas de la v2 y su forma de conmutar | 88 % |
+| Con poco sol | Ajusta solo la corriente; el panel puede hundirse | Sigue el punto de máxima potencia |
+| Tensión final | 4,2 V | 4,15 V; 4,18 V en el peor caso con tolerancias |
+| Protección de la celda | El firmware; un módulo BMS opcional | DW01A independiente, fusible rearmable y termistor |
+| Polaridad inversa del panel | Sin protección | Protegida |
+| Placa | 139 × 109 mm; quedaron 3 conexiones sin rutear, entre ellas la señal PWM | 92 × 60 mm, sin errores de DRC |
+| Compra | Mouser | LCSC, unos 8,2 USD por placa |
+| Mecánica | Sin carcasa | Carcasa para impresión 3D |
+| Simulación | Simulink, con excitación ideal | ngspice y el código real del firmware |
+| Estado | Diseñada y simulada | Diseñada y simulada; falta armarla y probarla en físico |
 
 ## Autores
 
-- Maickol Andres Fernandez Obando
-- Jordi Perez Barquero
-- Pablo Jose Navarro Robles
-- Vladimir Gonzales Morera
+- Maickol Andrés Fernández Obando
+- Jordi Pérez Barquero
+- Pablo José Navarro Robles
+- Vladimir González Morera
 
-*Instituto Tecnologico de Costa Rica -- I Semestre 2024*
+*Instituto Tecnológico de Costa Rica*
 
 ## Licencia
 
-Este proyecto esta bajo la [Licencia MIT](LICENSE).
+[MIT](LICENSE).
